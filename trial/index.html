@@ -76,6 +76,12 @@ document.addEventListener('DOMContentLoaded',()=>{const b=document.createElement
 .mcf.mcau input{background:#f1f8fa;border-color:#b9dbe2;color:#0f5d6e;cursor:pointer;font-weight:700}.mcf.mcman input{background:#fffaf0;border-color:#f3d9a8}.mcsrc{display:block;font-size:11px;color:var(--ink3);margin-top:3px}.mcsrc a{color:#0f5d6e;font-weight:600}
 .mcsb .mcnote{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
 @media(max-width:900px){.mcfg3{grid-template-columns:1fr 1fr}}@media(max-width:560px){.mcfg3{grid-template-columns:1fr}}
+
+.mchide{display:none!important}
+.mcwiz{display:flex;align-items:center;gap:0;margin:0 0 14px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 10px;overflow-x:auto}.mcwiz i{flex:1;min-width:14px;height:2px;background:#e3e1ee;margin:0 4px}
+.mcwiz button{display:inline-flex;align-items:center;gap:7px;border:0;background:none;font:inherit;font-size:13px;color:var(--ink3);cursor:pointer;padding:6px 10px;border-radius:999px;white-space:nowrap}.mcwiz button span{width:24px;height:24px;border-radius:50%;background:#eef0f4;color:var(--ink3);display:grid;place-items:center;font-size:12px;font-weight:800}
+.mcwiz button.done{color:#0f766e}.mcwiz button.done span{background:#1f9d55;color:#fff}.mcwiz button.cur{background:#e3f3f6;color:#0f5d6e;font-weight:700}.mcwiz button.cur span{background:#0f5d6e;color:#fff}
+.mcwnav{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 </style><title>Depot Management (Demo)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>/* app font: chosen per PC in the hidden head-office menu (Ctrl+Shift+H) */
@@ -3896,7 +3902,8 @@ function mcStatement(v,K){const X=mcClCalc(v),f=x=>x===''||x==null?'<span class=
 /* auto-filled inputs: shown locked with their source; typing over one asks first, then is marked "edited by hand" */
 async function mcClAuto(mon,cl){const prev=MC.data.closings[ymAdd(mon,-1)];const pv=prev&&prev.v||{};const pc=pv.pcCash!==''&&pv.pcCash!=null?n0(pv.pcCash):(pv.pcOpen!=null&&pv.pcOpen!==''?mcClCalc(pv).pcBook:null);
   return {coll:{val:(await mcCollMonth(mon))||null,src:'DA Collection uploads of '+ymLabel(mon)},pcOpen:{val:pc,src:ymLabel(ymAdd(mon,-1))+' closing petty cash'}}}
-async function mcClose(){const P=$('mcPage'),mon=MC.mon;const C=MC.data.closings;const cl=C[mon]||{mon,v:{},notes:{},status:'draft'};const v=cl.v;cl.notes=cl.notes||{};cl.man=cl.man||{};const K=mcClFill(cl,mon);
+function mcStepDone(i,v,K){const has=k=>v[k]!==''&&v[k]!=null;if(i===0)return !!K.count;const F=MC_CF[i-1][3].filter(f=>f[2]!=='date');return F.every(f=>has(f[0]))}
+async function mcClose(){const P=$('mcPage'),mon=MC.mon;if(MC.cstep==null)MC.cstep=0;const step=MC.cstep;const C=MC.data.closings;const cl=C[mon]||{mon,v:{},notes:{},status:'draft'};const v=cl.v;cl.notes=cl.notes||{};cl.man=cl.man||{};const K=mcClFill(cl,mon);
   const AU=await mcClAuto(mon,cl);for(const [k,a] of Object.entries(AU))if(!cl.man[k]&&a.val!=null)v[k]=a.val;
   const inp=(k,l,kind)=>{const a=AU[k],auto=a&&a.val!=null,man=auto&&cl.man[k];const val=v[k]===''||v[k]==null?'':v[k];
     if(kind==='date')return `<div class="mcf"><label for="cf_${k}">${esc(l)}</label><input type="date" id="cf_${k}" data-k="${k}" class="mcin" value="${esc(v[k]||'')}"></div>`;
@@ -3907,13 +3914,14 @@ async function mcClose(){const P=$('mcPage'),mon=MC.mon;const C=MC.data.closings
   const sec=([id,ic,title,F],i)=>`<section class="mcsec"><header><span class="mcsn">${i+2}</span><span class="mcsi">${ic}</span><b>${esc(title)}</b></header><div class="mcsb"><div class="mcfg3">${F.map(f=>inp(...f)).join('')}</div>
       <div class="mcf mcnote"><label>${esc(MC_NOTE[id])}</label><input data-n="${id}" class="mcin" value="${esc(cl.notes[id]||'')}" placeholder="optional"></div></div></section>`;
   P.innerHTML=`<div class="mcshead"><div><div class="mcst">Month closing · ${ymLabel(mon)}</div><div class="muted" style="font-size:13px">Type the month’s totals. <span class="mcbadge">⚙ auto</span> values fill themselves; stock values come from the monthly count.</div></div><span style="flex:1"></span>${mcMonSel('mcMon',mon,mcMonths(12,0))}${mcStat(cl.status)}<button class="btn primary" id="clSum">Review &amp; submit →</button></div>
-    <nav class="mcjump">${[['📦','Stock'],...MC_CF.map(([,ic,t])=>[ic,t])].map(([ic,t],i)=>`<a href="#mcs${i+1}"><span>${i+1}</span>${ic} ${esc(t)}</a>`).join('')}</nav>
+    <nav class="mcwiz">${[['📦','Stock'],...MC_CF.map(([,ic,t])=>[ic,t])].map(([ic,t],i)=>`<button data-step="${i}" class="${i===step?'cur':''} ${mcStepDone(i,v,K)?'done':''}"><span>${mcStepDone(i,v,K)&&i!==step?'✓':i+1}</span>${ic} ${esc(t)}</button>`).join('<i></i>')}</nav>
     <div class="mcclose"><div>
-      <section class="mcsec mcstockc" id="mcs1"><header><span class="mcsn">1</span><span class="mcsi">📦</span><b>Stock — from inventory counting</b><span class="mcbadge lock">🔒 cannot be typed</span>${K.count?`<button class="btn ghost sm" id="clCnt">Open ${esc(K.count.id)} →</button>`:''}</header><div class="mcsb">
+      <section class="mcsec mcstockc ${step===0?'':'mchide'}" id="mcs1"><header><span class="mcsn">1</span><span class="mcsi">📦</span><b>Stock — from inventory counting</b><span class="mcbadge lock">🔒 cannot be typed</span>${K.count?`<button class="btn ghost sm" id="clCnt">Open ${esc(K.count.id)} →</button>`:''}</header><div class="mcsb">
         ${K.count?`<div class="mclocks">${lock('Opening stock',v.open,K.openSrc||(cl.openManual?'entered once (first month)':''))}${lock('Closing stock (system)',v.stock,`count ${K.count.id} · ${fmtDate(K.count.date)}`)}${lock('Counted value',v.counted,'physical count')}${lock('Damaged stock',v.dmg,'restricted + blocked')}${lock('Short / excess',null)}${lock('Count accuracy',null)}</div>`
           :`<div class="mcwarn">No monthly inventory count for ${ymLabel(mon)} yet. Closing stock, damaged stock and the stock difference come from it.<button class="btn primary sm" id="clGo">Start the monthly count →</button></div>`}
         ${K.open==null?`<div class="mcf" style="margin-top:10px;max-width:280px"><label>Opening stock <span class="mcbadge man">first month only</span></label><input id="cf_open" data-k="open" inputmode="decimal" class="mcin mcnum" value="${v.open===''||v.open==null?'':v.open}" placeholder="last month’s closing stock"><small class="mcsrc">There is no earlier count to take it from, so enter it once.</small></div>`:''}</div></section>
-      ${MC_CF.map((x,i)=>sec(x,i).replace('<section class="mcsec">',`<section class="mcsec" id="mcs${i+2}">`)).join('')}</div>
+      ${MC_CF.map((x,i)=>sec(x,i).replace('<section class="mcsec">',`<section class="mcsec ${step===i+1?'':'mchide'}" id="mcs${i+2}">`)).join('')}
+      <div class="mcwnav">${step>0?`<button class="btn ghost" id="wBack">← Back</button>`:'<span></span>'}<span class="muted" style="font-size:13px">Step ${step+1} of ${MC_CF.length+1}</span>${step<MC_CF.length?`<button class="btn primary" id="wNext">Next: ${esc(MC_CF[step][2])} →</button>`:`<button class="btn primary" id="wDone">Review &amp; submit →</button>`}</div></div>
       <aside class="mcside"><div class="mcsidet">Closing statement</div><div id="clStm"></div><button class="btn primary" style="width:100%;margin-top:10px" id="clSum2">Review &amp; submit →</button></aside></div>`;
   if(K.count){const L=P.querySelectorAll('.mclock b');L[4].innerHTML=`<em class="mcred" style="font-style:normal">${fmt(Math.abs(n0(v.cShort)))}</em> / <em style="font-style:normal;color:#0f766e">${fmt(v.cExcess)}</em>`;L[5].textContent=n0(v.cAcc).toFixed(2)+'%'}
   const draw=()=>{$('clStm').innerHTML=mcStatement(v,K)};draw();
@@ -3924,8 +3932,10 @@ async function mcClose(){const P=$('mcPage'),mon=MC.mon;const C=MC.data.closings
         [{l:'Keep automatic'},{l:'Yes, I will type it',cls:'primary',fn:()=>{cl.man[k]=true;C[mon]=cl;mcSave();setTimeout(()=>{mcClose().then(()=>{const n=$('cf_'+k);if(n){n.focus();n.select()}})},50);return true}}])}});
   P.querySelectorAll('[data-reauto]').forEach(a=>a.onclick=e=>{e.preventDefault();delete cl.man[a.dataset.reauto];save();mcSave();mcClose()});
   P.querySelectorAll('[data-n]').forEach(el=>el.oninput=()=>{cl.notes[el.dataset.n]=el.value;save()});
-  P.querySelectorAll('.mcjump a').forEach(a=>a.onclick=e=>{e.preventDefault();const s=document.querySelector(a.getAttribute('href'));if(s)s.scrollIntoView({behavior:'smooth',block:'start'})});
-  $('mcMon').onchange=e=>{MC.mon=e.target.value;mcClose()};const go=()=>{C[mon]=cl;mcSave();mcCloseSummary(mon)};$('clSum').onclick=go;$('clSum2').onclick=go;
+  const goStep=n=>{MC.cstep=Math.max(0,Math.min(MC_CF.length,n));C[mon]=cl;mcSave();mcClose().then(()=>{const w=document.querySelector('.mcwiz');if(w)w.scrollIntoView({block:'nearest'});const f=document.querySelector('.mcsec:not(.mchide) input:not([readonly])');if(f)f.focus()})};
+  P.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>goStep(+b.dataset.step));if($('wBack'))$('wBack').onclick=()=>goStep(step-1);if($('wNext'))$('wNext').onclick=()=>goStep(step+1);if($('wDone'))$('wDone').onclick=()=>{C[mon]=cl;mcSave();mcCloseSummary(mon)};
+  P.querySelectorAll('.mcsec:not(.mchide) input.mcin').forEach((el,i,all)=>el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const n=[...all].slice(i+1).find(x=>!x.readOnly);if(n)n.focus();else if($('wNext'))$('wNext').click()}}));
+  $('mcMon').onchange=e=>{MC.mon=e.target.value;MC.cstep=0;mcClose()};const go=()=>{C[mon]=cl;mcSave();mcCloseSummary(mon)};$('clSum').onclick=go;$('clSum2').onclick=go;
   if($('clGo'))$('clGo').onclick=()=>{MC.page='count';MC.cur=null;mcRender()};if($('clCnt'))$('clCnt').onclick=()=>{MC.page='count';MC.cur=K.count.id;MC.view='summary';mcRender()}}
 function mcKeyRows(mon){const cl=MC.data.closings[mon];const v=cl?cl.v:{};if(cl)mcClFill(cl,mon);const X=mcClCalc(v);const lastCount=MC.data.counts.filter(c=>mcInMon(c,mon)).sort((a,b)=>b.date.localeCompare(a.date))[0];const CX=lastCount?mcCalc(lastCount):null;const TS=mcTourSum(ymAdd(mon,1));
   return [['Sales & Stock'],['Number of invoices',v.inv],['Net sales',v.sales],['Invoice rejection',v.rej,X.rejPct,'% of net sales'],['Sales return',v.ret,X.retPct,'% of net sales'],['Closing stock value',v.stock],['Damaged stock value',v.dmg,X.dmgPct,'% of stock value'],
