@@ -82,6 +82,21 @@ document.addEventListener('DOMContentLoaded',()=>{const b=document.createElement
 .mcwiz button{display:inline-flex;align-items:center;gap:7px;border:0;background:none;font:inherit;font-size:13px;color:var(--ink3);cursor:pointer;padding:6px 10px;border-radius:999px;white-space:nowrap}.mcwiz button span{width:24px;height:24px;border-radius:50%;background:#eef0f4;color:var(--ink3);display:grid;place-items:center;font-size:12px;font-weight:800}
 .mcwiz button.done{color:#0f766e}.mcwiz button.done span{background:#1f9d55;color:#fff}.mcwiz button.cur{background:#e3f3f6;color:#0f5d6e;font-weight:700}.mcwiz button.cur span{background:#0f5d6e;color:#fff}
 .mcwnav{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+
+.mcup{border:1px dashed #cfd8dc;border-radius:10px;padding:10px 12px;background:#fafcfd}
+.mcup summary{cursor:pointer;font-weight:600;color:#33505c}
+.mcup[open] summary{margin-bottom:4px}
+.mcforce{border:2px solid #e8833a!important;background:#fff6ec!important}
+.mcbig{width:100%;padding:14px!important;font-size:16px!important;font-weight:800!important;letter-spacing:.3px;background:linear-gradient(90deg,#c0392b,#e67e22,#c0392b)!important;background-size:200% 100%!important;animation:mcfl 2.5s linear infinite,mcbl 1.4s infinite;color:#fff!important;border:0!important}
+@keyframes mcsh{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.mcshake{animation:mcsh .4s,mcfl 2.5s linear infinite!important}
+
+.mcins{margin-top:14px;border-top:1px dashed #d5dde2;padding-top:12px}
+.mcinsh{font-size:12px;font-weight:700;color:#33505c;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.mcinsg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.mcinsg>div{background:#f5f8fa;border:1px solid #e3eaee;border-left:4px solid #9fb3bd;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.mcinsg>div.good{border-left-color:#16a34a;background:#f1faf3}.mcinsg>div.bad{border-left-color:#dc2626;background:#fdf2f2}
+.mcinsg span{font-size:12px;color:#5b6b73}.mcinsg b{font-size:18px;color:#13313d}.mcinsg .bad b{color:#b42318}.mcinsg .good b{color:#0f6b38}.mcinsg small{font-size:11px;color:#7a8a92}
 </style><title>Depot Management (Demo)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>/* app font: chosen per PC in the hidden head-office menu (Ctrl+Shift+H) */
@@ -3679,6 +3694,8 @@ async function mcLoad(){const d=(await getKV('mc'))||{};d.counts=d.counts||[];d.
   if(typeof DEMO_TOKEN==='undefined'&&(!d.set.masterChk||Date.now()-d.set.masterChk>10*6e4))await mcMasterPull(d,false);
   MC.stk=(await getKV('mcStock'))||null;
   if(typeof DEMO_TOKEN!=='undefined'&&!d.seeded){mcDemoSeed(d);await mcSave()}
+  if(typeof DEMO_TOKEN!=='undefined'&&!mcMasterN()){const m={};const add=c=>{if(c&&m[c]==null)m[c]=Math.round(mcTP(c)*100)/100};(MC.stk&&MC.stk.rows||[]).forEach(r=>add(r.code));d.counts.forEach(c=>(c.lines||[]).forEach(l=>add(l.code)));
+    for(let i=1;i<=40;i++)add('F'+String(100200+i*13));d.set.master=m;d.set.masterAt=new Date(Date.now()-864e5*3).toLocaleString('en-GB');d.set.masterSrc='Head office';await mcSave()}
   if(!MC.tmon){const cur=d.tours[ymNow()];MC.tmon=cur&&(cur.visits||[]).length&&!(cur.bill&&cur.bill.status==='shared')?ymNow():ymAdd(ymNow(),1)}
   if(typeof DEMO_TOKEN!=='undefined'&&!d.seeded4){d.seeded4=1;const m=ymAdd(ymNow(),-1),cl=d.closings[m];if(cl){const c=await mcCollMonth(m);if(c){cl.v.coll=c;cl.v.dep=Math.round(c*0.958/1000)*1000}}await mcSave()}
   if(typeof DEMO_TOKEN!=='undefined'&&!d.seeded2){d.seeded2=1;const m=ymAdd(ymNow(),-1),pm=ymAdd(m,-1),cl=d.closings[m];const c=d.counts.find(x=>x.type==='monthly'&&mcInMon(x,m));
@@ -3716,7 +3733,7 @@ function mcRender(){const W=$('mcWrap');const dr=MC.data.counts.filter(c=>c.stat
     <div class="cttabs">${[['sum','📊 Summary'],['count',`📦 Inventory counting${dr?` <em>${dr}</em>`:''}`],['close','🧮 Month closing'],['tour','🗺️ Market visits'],['set','⚙ Settings']].map(([k,l])=>`<button data-mcp="${k}" class="${MC.page===k?'on':''}">${l}</button>`).join('')}</div>
     <div class="ctpage" id="mcPage"></div>`;
   $('mcHome').onclick=()=>{$('mcWrap').hidden=true;dmShow()};
-  W.querySelectorAll('[data-mcp]').forEach(b=>b.onclick=()=>{MC.page=b.dataset.mcp;if(MC.page==='count'){MC.cur=null;MC.pick=null}if(MC.page==='tour')MC.tsec=null;mcRender()});
+  W.querySelectorAll('[data-mcp]').forEach(b=>b.onclick=()=>{if(MC.msPend&&$('msOk')){$('msPrev').scrollIntoView({behavior:'smooth',block:'center'});$('msOk').classList.remove('mcshake');void $('msOk').offsetWidth;$('msOk').classList.add('mcshake');toast('⚠ Save the material master first, or press Cancel');return}MC.msPend=0;MC.page=b.dataset.mcp;if(MC.page==='count'){MC.cur=null;MC.pick=null}if(MC.page==='tour')MC.tsec=null;mcRender()});
   Promise.resolve(({sum:mcSummaryPage,count:mcCount,close:mcClose,tour:mcTour,set:mcSettings})[MC.page]()).catch(e=>{$('mcPage').innerHTML=`<div class="ctnote" style="background:#fdecea;color:#8a1c25">${esc(e.message)}</div>`;console.error(e)})}
 const mcMonSel=(id,cur,list)=>`<select id="${id}">${list.map(m=>`<option value="${m}" ${m===cur?'selected':''}>${ymLabel(m)}</option>`).join('')}</select>`;
 const mcMonths=(back,fwd)=>{const a=[];for(let k=fwd;k>=-back;k--)a.push(ymAdd(ymNow(),k));return a};
@@ -3846,7 +3863,10 @@ const mcDiffV=l=>{if(l.cnt==='')return '<span class="muted">—</span>';const v=
 async function mcPrintSheet(c){const T=MC_TYPES[c.type];const codes=[...new Set(c.lines.map(l=>l.code))];
   mcPrint(await mcHead(T.t+' — Count Sheet',['Count',`${c.id} · ${fmtDate(c.date)}`])+`<p style="margin:5pt 0">Write the quantity found on the shelf for every batch. Do not look at the system quantity while counting.</p>
     <table><thead><tr><th style="width:9%">Code</th><th style="width:25%">Product</th><th style="width:9%">Pack</th><th style="width:11%">Batch</th><th style="width:9%">Expiry</th><th style="width:12%">Counted qty</th><th style="width:25%">Remarks</th></tr></thead>
-    <tbody>${codes.map(code=>{const L=c.lines.filter(l=>l.code===code);return L.map((l,k)=>`<tr><td>${k?'':esc(code)}</td><td>${k?'':esc(l.name)}</td><td>${k?'':esc(l.pack||'')}</td><td>${esc(l.batch)}</td><td>${l.exp?fmtDate(l.exp):''}</td><td class="blank"></td><td></td></tr>`).join('')+`<tr><td></td><td colspan="2" style="color:#555">extra batch found</td><td class="blank"></td><td></td><td></td><td></td></tr>`}).join('')}</tbody></table>`+mcSignHtml(MC.data.set.signCount||T.signs))}
+    <tbody>${codes.map(code=>{const L=c.lines.filter(l=>l.code===code);return L.map((l,k)=>`<tr><td>${k?'':esc(code)}</td><td>${k?'':esc(l.name)}</td><td>${k?'':esc(l.pack||'')}</td><td>${esc(l.batch)}</td><td>${l.exp?fmtDate(l.exp):''}</td><td class="blank"></td><td></td></tr>`).join('')}).join('')}</tbody></table>
+    <p style="margin:10pt 0 4pt"><b>Batches found on the shelf that are not on this sheet</b> <span style="color:#555">— fill only if you find one</span></p>
+    <table><thead><tr><th style="width:9%">Code</th><th style="width:25%">Product</th><th style="width:9%">Pack</th><th style="width:11%">Batch</th><th style="width:9%">Expiry</th><th style="width:12%">Counted qty</th><th style="width:25%">Remarks</th></tr></thead>
+    <tbody>${'<tr style="height:20pt"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>'.repeat(5)}</tbody></table>`+mcSignHtml(MC.data.set.signCount||T.signs))}
 function mcCountSummary(c){const P=$('mcPage'),T=MC_TYPES[c.type],X=mcCalc(c);const top=c.lines.filter(l=>l.cnt!==''&&n0(l.cnt)!==n0(l.sys)).map(l=>Object.assign({},l,{v:(n0(l.cnt)-n0(l.sys))*n0(l.tp)})).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)).slice(0,15);
   P.innerHTML=`<div class="mieh"><button class="btn ghost" id="mcEdit">← Back to counting</button><div><b>Summary · ${esc(T.t)}</b><div class="muted" style="font-size:12px">${esc(c.id)} · ${fmtDate(c.date)} · ${X.done} of ${c.lines.length} batches counted</div></div><span class="pill ${c.status==='shared'?'ok':c.status==='submitted'?'mid':'n'}">${c.status==='shared'?'Shared with HQ':c.status==='submitted'?'Submitted':'Draft'}</span></div>
     <div class="mikpis big"><div><b>${X.acc.toFixed(1)}%</b><span>value accuracy</span></div><div><b>${X.batchAcc.toFixed(0)}%</b><span>batches exactly right (${X.match}/${X.done})</span></div><div><b>${tk(X.sysDone)}</b><span>system value counted</span></div><div><b>${tk(X.cntV)}</b><span>counted value</span></div><div><b class="mineg">${tk(Math.abs(X.short))}</b><span>short</span></div><div><b style="color:#0f766e">${tk(X.excess)}</b><span>excess</span></div><div><b class="${X.net<0?'mineg':''}">${X.net<0?'−':''}${tk(Math.abs(X.net))}</b><span>net difference</span></div></div>
@@ -3903,6 +3923,32 @@ function mcStatement(v,K){const X=mcClCalc(v),f=x=>x===''||x==null?'<span class=
 async function mcClAuto(mon,cl){const prev=MC.data.closings[ymAdd(mon,-1)];const pv=prev&&prev.v||{};const pc=pv.pcCash!==''&&pv.pcCash!=null?n0(pv.pcCash):(pv.pcOpen!=null&&pv.pcOpen!==''?mcClCalc(pv).pcBook:null);
   return {coll:{val:(await mcCollMonth(mon))||null,src:'DA Collection uploads of '+ymLabel(mon)},pcOpen:{val:pc,src:ymLabel(ymAdd(mon,-1))+' closing petty cash'}}}
 function mcStepDone(i,v,K){const has=k=>v[k]!==''&&v[k]!=null;if(i===0)return !!K.count;const F=MC_CF[i-1][3].filter(f=>f[2]!=='date');return F.every(f=>has(f[0]))}
+/* small analysis under each month-closing step; recalculated as the user types */
+function mcInsight(id,v,K,mon){const g=k=>n0(v[k]),has=k=>v[k]!==''&&v[k]!=null,X=mcClCalc(v);const pcl=MC.data.closings[ymAdd(mon,-1)],pv=pcl&&pcl.v||{},ph=k=>pv[k]!==''&&pv[k]!=null;
+  const days=new Date(+mon.slice(0,4),+mon.slice(5,7),0).getDate();const pct=x=>(x>=0?'+':'')+x.toFixed(1)+'%';
+  const chg=(k,l)=>has(k)&&ph(k)&&n0(pv[k])?[l,pct((g(k)-n0(pv[k]))/n0(pv[k])*100),g(k)>=n0(pv[k])?'good':'bad','vs '+ymLabel(ymAdd(mon,-1)).split(' ')[0]+' '+fmt(pv[k])]:null;
+  let I=[];
+  if(id==='stock'){if(!K.count)return '';const net=n0(v.cExcess)-Math.abs(n0(v.cShort));I=[['Net count difference',(net>0?'+':'')+fmt(net),net<0?'bad':'good','excess − short (value)'],
+    ['Damaged stock',X.dmgPct==null?'—':X.dmgPct.toFixed(1)+'%',X.dmgPct>2?'bad':'good','of stock value'],
+    has('open')&&g('open')?['Stock change',pct((g('stock')-g('open'))/g('open')*100),'',`${fmt(g('open'))} → ${fmt(g('stock'))}`]:null,
+    has('sales')&&g('sales')?['Stock cover',Math.round(g('stock')/(g('sales')/days))+' days',g('stock')/(g('sales')/days)>45?'bad':'good','closing stock ÷ daily sales']:null]}
+  if(id==='sales')I=[has('inv')&&g('inv')&&has('sales')?['Average invoice',fmt(Math.round(g('sales')/g('inv'))),'',fmt(Math.round(g('inv')/days))+' invoices a day']:null,
+    has('sales')?['Daily sales',tk(g('sales')/days),'',days+' days']:null,
+    X.rejPct!=null&&has('rej')?['Rejection rate',X.rejPct.toFixed(1)+'%',X.rejPct>2?'bad':'good','of net sales']:null,
+    X.retPct!=null&&has('ret')?['Return rate',X.retPct.toFixed(1)+'%',X.retPct>2?'bad':'good','of net sales']:null,chg('sales','Sales vs last month'),chg('inv','Invoices vs last month')];
+  if(id==='move')I=[has('tin')&&g('sales')?['Received ÷ sales',(g('tin')/g('sales')*100).toFixed(0)+'%',g('tin')/g('sales')>1.15?'bad':'','above 100% builds stock']:null,
+    has('tout')&&g('tin')?['Transfer out',(g('tout')/g('tin')*100).toFixed(1)+'%','','of stock received']:null,
+    ['Net stock movement',fmt(g('tin')-g('sales')+g('ret')+g('rej')-g('tout')+g('transit')),'','in − out'],
+    X.stockDiff!=null?['Stock difference',fmt(X.stockDiff),X.stockDiff?'bad':'good',X.stockDiff?'count ≠ calculated — add a reason':'count matches the books']:null];
+  if(id==='cash')I=[has('coll')&&g('sales')?['Collection ÷ sales',(g('coll')/g('sales')*100).toFixed(0)+'%',g('coll')/g('sales')<0.9?'bad':'good','of net sales']:null,
+    X.depPct!=null&&has('dep')?['Deposit rate',X.depPct.toFixed(1)+'%',X.depPct<98?'bad':'good',has('dep')&&X.undep>0?tk(X.undep)+' not deposited':'all deposited']:null,
+    has('coll')?['Daily collection',tk(g('coll')/days),'','average']:null,chg('coll','Collection vs last month')];
+  if(id==='pc'){const av=g('pcOpen')+g('pcIn');I=[['Book balance',fmt(X.pcBook),X.pcBook<0?'bad':'','opening + received − spent'],
+    av&&has('pcOut')?['Spent',(g('pcOut')/av*100).toFixed(0)+'%','','of cash available']:null,
+    X.pcDiff!=null?['Cash difference',fmt(X.pcDiff),X.pcDiff?'bad':'good',X.pcDiff?'physical ≠ book — add a reason':'physical matches the book']:null,chg('pcOut','Spending vs last month')];
+    const sp=I.find(x=>x&&x[0]==='Spending vs last month');if(sp)sp[2]=sp[2]==='good'?'bad':'good'}
+  I=I.filter(Boolean);if(!I.length)return `<div class="mcins"><div class="mcinsh">📊 Analysis</div><p class="muted" style="margin:0;font-size:13px">Fill the values above to see the analysis.</p></div>`;
+  return `<div class="mcins"><div class="mcinsh">📊 Analysis</div><div class="mcinsg">${I.map(([l,val,t,sub])=>`<div class="${t||''}"><span>${esc(l)}</span><b>${val}</b><small>${esc(sub||'')}</small></div>`).join('')}</div></div>`}
 async function mcClose(){const P=$('mcPage'),mon=MC.mon;if(MC.cstep==null)MC.cstep=0;const step=MC.cstep;const C=MC.data.closings;const cl=C[mon]||{mon,v:{},notes:{},status:'draft'};const v=cl.v;cl.notes=cl.notes||{};cl.man=cl.man||{};const K=mcClFill(cl,mon);
   const AU=await mcClAuto(mon,cl);for(const [k,a] of Object.entries(AU))if(!cl.man[k]&&a.val!=null)v[k]=a.val;
   const inp=(k,l,kind)=>{const a=AU[k],auto=a&&a.val!=null,man=auto&&cl.man[k];const val=v[k]===''||v[k]==null?'':v[k];
@@ -3912,19 +3958,19 @@ async function mcClose(){const P=$('mcPage'),mon=MC.mon;if(MC.cstep==null)MC.cst
       ${auto?`<small class="mcsrc">${man?`was ${fmt(a.val)} from ${esc(a.src)} · <a href="#" data-reauto="${k}">↺ use auto</a>`:`from ${esc(a.src)}`}</small>`:''}</div>`};
   const lock=(l,val,src)=>`<div class="mclock"><span>${esc(l)}</span><b>${val==null||val===''?'<span class="mcna">from the count</span>':fmt(val)}</b>${src?`<small>🔒 ${esc(src)}</small>`:''}</div>`;
   const sec=([id,ic,title,F],i)=>`<section class="mcsec"><header><span class="mcsn">${i+2}</span><span class="mcsi">${ic}</span><b>${esc(title)}</b></header><div class="mcsb"><div class="mcfg3">${F.map(f=>inp(...f)).join('')}</div>
-      <div class="mcf mcnote"><label>${esc(MC_NOTE[id])}</label><input data-n="${id}" class="mcin" value="${esc(cl.notes[id]||'')}" placeholder="optional"></div></div></section>`;
+      <div class="mcf mcnote"><label>${esc(MC_NOTE[id])}</label><input data-n="${id}" class="mcin" value="${esc(cl.notes[id]||'')}" placeholder="optional"></div><div data-ins="${id}"></div></div></section>`;
   P.innerHTML=`<div class="mcshead"><div><div class="mcst">Month closing · ${ymLabel(mon)}</div><div class="muted" style="font-size:13px">Type the month’s totals. <span class="mcbadge">⚙ auto</span> values fill themselves; stock values come from the monthly count.</div></div><span style="flex:1"></span>${mcMonSel('mcMon',mon,mcMonths(12,0))}${mcStat(cl.status)}<button class="btn primary" id="clSum">Review &amp; submit →</button></div>
     <nav class="mcwiz">${[['📦','Stock'],...MC_CF.map(([,ic,t])=>[ic,t])].map(([ic,t],i)=>`<button data-step="${i}" class="${i===step?'cur':''} ${mcStepDone(i,v,K)?'done':''}"><span>${mcStepDone(i,v,K)&&i!==step?'✓':i+1}</span>${ic} ${esc(t)}</button>`).join('<i></i>')}</nav>
     <div class="mcclose"><div>
       <section class="mcsec mcstockc ${step===0?'':'mchide'}" id="mcs1"><header><span class="mcsn">1</span><span class="mcsi">📦</span><b>Stock — from inventory counting</b><span class="mcbadge lock">🔒 cannot be typed</span>${K.count?`<button class="btn ghost sm" id="clCnt">Open ${esc(K.count.id)} →</button>`:''}</header><div class="mcsb">
         ${K.count?`<div class="mclocks">${lock('Opening stock',v.open,K.openSrc||(cl.openManual?'entered once (first month)':''))}${lock('Closing stock (system)',v.stock,`count ${K.count.id} · ${fmtDate(K.count.date)}`)}${lock('Counted value',v.counted,'physical count')}${lock('Damaged stock',v.dmg,'restricted + blocked')}${lock('Short / excess',null)}${lock('Count accuracy',null)}</div>`
           :`<div class="mcwarn">No monthly inventory count for ${ymLabel(mon)} yet. Closing stock, damaged stock and the stock difference come from it.<button class="btn primary sm" id="clGo">Start the monthly count →</button></div>`}
-        ${K.open==null?`<div class="mcf" style="margin-top:10px;max-width:280px"><label>Opening stock <span class="mcbadge man">first month only</span></label><input id="cf_open" data-k="open" inputmode="decimal" class="mcin mcnum" value="${v.open===''||v.open==null?'':v.open}" placeholder="last month’s closing stock"><small class="mcsrc">There is no earlier count to take it from, so enter it once.</small></div>`:''}</div></section>
+        ${K.open==null?`<div class="mcf" style="margin-top:10px;max-width:280px"><label>Opening stock <span class="mcbadge man">first month only</span></label><input id="cf_open" data-k="open" inputmode="decimal" class="mcin mcnum" value="${v.open===''||v.open==null?'':v.open}" placeholder="last month’s closing stock"><small class="mcsrc">There is no earlier count to take it from, so enter it once.</small></div>`:''}<div data-ins="stock"></div></div></section>
       ${MC_CF.map((x,i)=>sec(x,i).replace('<section class="mcsec">',`<section class="mcsec ${step===i+1?'':'mchide'}" id="mcs${i+2}">`)).join('')}
       <div class="mcwnav">${step>0?`<button class="btn ghost" id="wBack">← Back</button>`:'<span></span>'}<span class="muted" style="font-size:13px">Step ${step+1} of ${MC_CF.length+1}</span>${step<MC_CF.length?`<button class="btn primary" id="wNext">Next: ${esc(MC_CF[step][2])} →</button>`:`<button class="btn primary" id="wDone">Review &amp; submit →</button>`}</div></div>
       <aside class="mcside"><div class="mcsidet">Closing statement</div><div id="clStm"></div><button class="btn primary" style="width:100%;margin-top:10px" id="clSum2">Review &amp; submit →</button></aside></div>`;
   if(K.count){const L=P.querySelectorAll('.mclock b');L[4].innerHTML=`<em class="mcred" style="font-style:normal">${fmt(Math.abs(n0(v.cShort)))}</em> / <em style="font-style:normal;color:#0f766e">${fmt(v.cExcess)}</em>`;L[5].textContent=n0(v.cAcc).toFixed(2)+'%'}
-  const draw=()=>{$('clStm').innerHTML=mcStatement(v,K)};draw();
+  const draw=()=>{$('clStm').innerHTML=mcStatement(v,K);P.querySelectorAll('.mcsec:not(.mchide) [data-ins]').forEach(d=>{d.innerHTML=mcInsight(d.dataset.ins,v,K,mon)})};draw();
   const save=()=>{C[mon]=cl;cl.at=new Date().toISOString();if(cl.status!=='draft')cl.status='draft';clearTimeout(MC.st);MC.st=setTimeout(mcSave,400)};
   P.querySelectorAll('[data-k]').forEach(el=>{el.oninput=()=>{if(el.dataset.auto)return;const k=el.dataset.k;if(el.type!=='date'){const x=el.value.replace(k==='transit'?/[^\d.-]/g:/[^\d.]/g,'');if(x!==el.value)el.value=x;v[k]=x===''?'':+x||0;if(k==='open')cl.openManual=true}else v[k]=el.value;draw();save()};
     if(el.dataset.auto)el.onfocus=el.onclick=()=>{const k=el.dataset.k,a=AU[k];el.blur();
@@ -4258,23 +4304,31 @@ async function mcSummaryPage(){const P=$('mcPage'),mon=MC.mon,nx=ymAdd(mon,1);co
     XLSX.writeFile(w,`Month_Closing_Pack_${(S.cfg.depot||'Depot').replace(/[^\w]+/g,'_')}_${mon}.xlsx`)}}
 
 /* ================= 5. SETTINGS ================= */
-async function mcSettings(){const P=$('mcPage'),s=MC.data.set;const n=mcMasterN();
+async function mcSettings(fresh){const P=$('mcPage'),s=MC.data.set;const n=mcMasterN(),demo=typeof DEMO_TOKEN!=='undefined';
+  const hoTxt=n?`${s.masterSrc==='Head office'?'✅ Using the <b>head office</b> list':'⚠ Using a list <b>loaded on this PC</b>'} · <b>${n}</b> products${s.masterAt?' · '+esc(s.masterAt):''}${s.masterSrc&&s.masterSrc!=='Head office'?`<div class="mcps">${esc(s.masterSrc)}</div>`:''}`:'⏳ Getting the list from head office…';
   P.innerHTML=`<div class="migrid2"><div class="mibox"><div class="mih">Material master (product code → TP)</div>
-      <div class="mcmst ${s.masterSrc==='Head office'?'ok':n?'loc':''}">${n?`${s.masterSrc==='Head office'?'✅ Using the <b>head office</b> list':'⚠ Using a list <b>loaded on this PC</b>'} · <b>${n}</b> products${s.masterAt?' · '+esc(s.masterAt):''}${s.masterSrc&&s.masterSrc!=='Head office'?`<div class="mcps">${esc(s.masterSrc)}</div>`:''}`:'Not loaded yet — it comes from head office automatically.'}</div>
-      <p class="hint" style="margin:10px 0">Head office uploads it once for all depots and it is saved here automatically every time this tool opens. Load a file only if head office asks you to — it needs the columns <b>Product Code</b> and <b>TP</b>.</p>
-      <button class="btn primary" id="msPull">↻ Get from head office</button> <label class="btn ghost">⬆ Load material master<input type="file" id="msM" accept=".xlsx,.xls,.csv" hidden></label><div id="msPrev"></div></div>
+      <div class="mcmst ${s.masterSrc==='Head office'?'ok':n?'loc':''}" id="msSt">${hoTxt}</div>
+      <p class="hint" style="margin:10px 0 12px">Loaded automatically from head office — nothing to do here.</p>
+      ${n?`<div class="mcgrid mcflat" style="max-height:220px;margin-bottom:12px"><table style="min-width:0"><thead><tr><th>Product code</th><th class="r">TP</th></tr></thead><tbody>${Object.entries(s.master).slice(0,50).map(([k,v])=>`<tr><td class="mono">${esc(k)}</td><td class="r">${fmt(v)}</td></tr>`).join('')}</tbody></table></div>`:''}
+      <details class="mcup"><summary>Upload a material master file <span class="hint">(only if head office asks)</span></summary>
+        <p class="hint" style="margin:8px 0">The file needs the columns <b>Product Code</b> and <b>TP</b>.</p>
+        <label class="btn ghost">⬆ Choose file<input type="file" id="msM" accept=".xlsx,.xls,.csv" hidden></label> <button class="btn ghost" id="msPull">↻ Get from head office again</button></details>
+      <div id="msPrev"></div></div>
     <div class="mibox"><div class="mih">Short / excess reasons</div><textarea id="msR" rows="9" style="width:100%">${esc(s.reasons)}</textarea>
       <div class="field" style="margin-top:10px"><label>Signatures on count reports <span class="hint">(comma separated; empty = default for each type)</span></label><input id="msSC" value="${esc(s.signCount)}"></div>
       <div class="field"><label>Signatures on month closing</label><input id="msSL" value="${esc(s.signClose)}"></div><button class="btn primary" id="msSave">Save settings</button></div></div>`;
-  if($('msPull'))$('msPull').onclick=async()=>{if(typeof DEMO_TOKEN!=='undefined'){toast('Demo: the real app gets the material master from head office');return}await mcMasterPull(MC.data,true);mcSettings()};
+  /* load instantly: every time Settings opens, fetch the head office list in the background */
+  if(!fresh&&!demo){mcMasterPull(MC.data,false).then(()=>{if($('msSt')&&!MC.msPend)mcSettings(true)})}
+  $('msPull').onclick=async()=>{if(demo){toast('✅ Demo: head office list is up to date');return}await mcMasterPull(MC.data,true);mcSettings(true)};
   $('msSave').onclick=async()=>{s.reasons=$('msR').value.split('\n').map(x=>x.trim()).filter(Boolean).join('\n')||MC_REASONS.join('\n');s.signCount=$('msSC').value.trim();s.signClose=$('msSL').value.trim()||'Prepared by, DIC';await mcSave();toast('✅ Saved')};
   $('msM').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const m=await mcReadMaster(f);const n=Object.keys(m).length,cur=s.master||{},changed=Object.keys(m).filter(k=>cur[k]!=null&&+cur[k]!==+m[k]).length,fresh=Object.keys(m).filter(k=>cur[k]==null).length;
-    const drafts=MC.data.counts.filter(c=>c.status==='draft').length;
-    $('msPrev').innerHTML=`<div class="mcwarn" style="display:block;margin-top:12px"><b>⚠ Replace the material master on this PC?</b><p style="margin:6px 0 8px">${esc(f.name)} has <b>${n}</b> products${mcMasterN()?` — ${changed} prices differ from the ${esc(s.masterSrc||'current')} list and ${fresh} are new`:''}. ${s.masterSrc==='Head office'?'This PC will stop using the head office list until head office uploads a newer one. ':''}${drafts?`Prices in ${drafts} count${drafts>1?'s':''} in progress will change. `:''}Submitted counts keep their prices.</p>
+    const drafts=MC.data.counts.filter(c=>c.status==='draft').length;MC.msPend=1;
+    $('msPrev').innerHTML=`<div class="mcwarn mcforce" style="display:block;margin-top:12px"><b>⚠ Not saved yet — this file is NOT in use until you press Save</b><p style="margin:6px 0 8px">${esc(f.name)} has <b>${n}</b> products${mcMasterN()?` — ${changed} prices differ from the ${esc(s.masterSrc||'current')} list and ${fresh} are new`:''}. ${s.masterSrc==='Head office'?'This PC will stop using the head office list until head office uploads a newer one. ':''}${drafts?`Prices in ${drafts} count${drafts>1?'s':''} in progress will change. `:''}Submitted counts keep their prices.</p>
       <div class="mcgrid mcflat" style="max-height:180px;margin-bottom:10px"><table style="min-width:0"><thead><tr><th>Product code</th><th class="r">TP in file</th><th class="r">Current TP</th></tr></thead><tbody>${Object.entries(m).slice(0,8).map(([k,v])=>`<tr><td class="mono">${esc(k)}</td><td class="r">${fmt(v)}</td><td class="r ${cur[k]!=null&&+cur[k]!==+v?'mcred':''}">${cur[k]!=null?fmt(cur[k]):'—'}</td></tr>`).join('')}</tbody></table></div>
-      <button class="btn primary" id="msOk">💾 Save this material master</button> <button class="btn ghost" id="msNo">Cancel</button></div>`;
-    $('msNo').onclick=()=>{$('msPrev').innerHTML=''};
-    $('msOk').onclick=async()=>{s.master=m;s.masterAt=new Date().toLocaleString('en-GB');s.masterSrc='Loaded on this PC ('+f.name+')';let k=0;for(const c of MC.data.counts)if(c.status==='draft')for(const l of c.lines){const tp=m[l.code];if(tp!=null&&+tp!==+l.tp){l.tp=+tp;k++}}await mcSave();toast(`✅ ${n} products saved${k?` · ${k} prices updated in counts in progress`:''}`);mcSettings()}}catch(x){toast(x.message)}finally{e.target.value=''}}}
+      <button class="btn primary mcbig" id="msOk">💾 SAVE THIS MATERIAL MASTER</button><button class="btn ghost" id="msNo" style="margin-top:8px;width:100%">Cancel — keep the current list</button></div>`;
+    $('msPrev').scrollIntoView({behavior:'smooth',block:'center'});
+    $('msNo').onclick=()=>{MC.msPend=0;$('msPrev').innerHTML=''};
+    $('msOk').onclick=async()=>{MC.msPend=0;s.master=m;s.masterAt=new Date().toLocaleString('en-GB');s.masterSrc='Loaded on this PC ('+f.name+')';let k=0;for(const c of MC.data.counts)if(c.status==='draft')for(const l of c.lines){const tp=m[l.code];if(tp!=null&&+tp!==+l.tp){l.tp=+tp;k++}}await mcSave();toast(`✅ ${n} products saved${k?` · ${k} prices updated in counts in progress`:''}`);mcSettings(true)}}catch(x){toast(x.message)}finally{e.target.value=''}}}
 async function mcReadMaster(file){const sheets=await mcAoa(file);const nk=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
   for(const sh of sheets)for(let i=0;i<Math.min(30,sh.rows.length);i++){const h=sh.rows[i].map(nk);const ci=['productcode','materialcode','code'].map(a=>h.indexOf(a)).find(x=>x>=0);const ti=['tp','tradeprice','tpprice','unittp','price'].map(a=>h.indexOf(a)).find(x=>x>=0);
     if(ci==null||ti==null||ci<0||ti<0)continue;const m={};for(const r of sh.rows.slice(i+1)){const c=String(r[ci]||'').trim();if(c)m[c]=+String(r[ti]).replace(/[^\d.]/g,'')||0}if(Object.keys(m).length)return m}
