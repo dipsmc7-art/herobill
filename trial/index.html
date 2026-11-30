@@ -3712,8 +3712,10 @@ async function mcLoad(){const d=(await getKV('mc'))||{};d.counts=d.counts||[];d.
     for(let i=1;i<=40;i++)add('F'+String(100200+i*13));d.set.master=m;d.set.masterAt=new Date(Date.now()-864e5*3).toLocaleString('en-GB');d.set.masterSrc='Head office';await mcSave()}
   if(!MC.tmon){const cur=d.tours[ymNow()];MC.tmon=cur&&(cur.visits||[]).length&&!(cur.bill&&cur.bill.status==='shared')?ymNow():ymAdd(ymNow(),1)}
   if(typeof DEMO_TOKEN!=='undefined'&&!d.seeded4){d.seeded4=1;const m=ymAdd(ymNow(),-1),cl=d.closings[m];if(cl){const c=await mcCollMonth(m);if(c){cl.v.coll=c;cl.v.dep=Math.round(c*0.958/1000)*1000}}await mcSave()}
+  if(typeof DEMO_TOKEN!=='undefined'&&d.seeded&&!d.seeded5){mcDemoMore(d);await mcSave()}
   if(typeof DEMO_TOKEN!=='undefined'&&!d.seeded2){d.seeded2=1;const m=ymAdd(ymNow(),-1),pm=ymAdd(m,-1),cl=d.closings[m];const c=d.counts.find(x=>x.type==='monthly'&&mcInMon(x,m));
     if(cl&&c&&!d.closings[pm]){const st=Math.round(mcCalc(c).sysV),v=cl.v;d.closings[pm]={mon:pm,status:'shared',notes:{},v:{stock:st-(n0(v.tin)-n0(v.sales)+n0(v.ret)+n0(v.rej)-n0(v.tout)+n0(v.transit))}}}await mcSave()}
+  if(typeof DEMO_TOKEN!=='undefined'&&!MC.stk&&d.seeded){const b=d.counts.find(c=>c.type==='monthly');if(b){MC.stk={name:'Stock_Report.xls (demo)',at:new Date().toISOString(),dep:S.cfg.depot||'Model Depot',mode:'batch',rows:b.lines.map(l=>({dep:S.cfg.depot||'',code:l.code,name:l.name,pack:l.pack,batch:l.batch,mfg:'',exp:l.exp,avail:l.avail,booked:l.booked,transit:l.transit,restr:l.restr,blocked:l.blocked}))};await setKV('mcStock',MC.stk)}}
   return d}
 const mcSave=()=>setKV('mc',MC.data);
 async function mcMasterPull(d,manual){if(typeof gdReady!=='function'||!gdReady()){if(manual)toast('This PC is not connected to the head office');return}
@@ -3734,6 +3736,39 @@ function mcDemoSeed(d){d.seeded=1;const mon=ymAdd(ymNow(),-1),nx=ymNow(),cd=mon+
   d.closings[mon].v.open=Math.round(10940246-(7900000-7527939+210226+213117-150000));
   d.tours[nx]={mon:nx,status:'shared',visits:[{date:nx+'-12',wt:'Ex-HQ',route:'Hathazari',start:'Depot 8:30',end:'Depot 6:00',km:23,mk:6,tg:15,dur:1,night:'No',pd:500,tr:1500,ht:0,done:'Yes',pv:14,apd:500,atr:1450,aht:0},{date:nx+'-19',wt:'OS',route:'Oxygen · Bayezid',start:'Depot 8:00',end:'Depot 7:00',km:16,mk:5,tg:18,dur:1,night:'No',pd:500,tr:1500,ht:0}],risk:[{name:'Sufia Pharmacy (C20128)',due:51120},{name:'Nirapad Pharma (C20113)',due:36650}],newc:[{name:'New Life Pharmacy',real:'Yes',biz:'Yes',tk:12000,sa:'Yes'}]};
   d.set.dic=d.set.dic||'SM Mohitur Rahman';d.set.ecode=d.set.ecode||'E-1043'}
+/* demo only: a few months of history so trends and comparisons have something to show */
+function mcDemoMore(d){d.seeded5=1;const base=d.counts.find(c=>c.type==='monthly');if(!base)return;const now=ymNow(),today=todayISO();
+  const RS=['Damaged','Counting error','Return not posted','Expired','Delivery not posted'];
+  const mk=(id,type,date,status,lines,extra)=>Object.assign({id,type,date,created:date+'T10:00:00Z',status,file:'Stock_Report.xls',lines},extra||{});
+  /* monthly counts and full closings for the 4 months before last month; accuracy improves month by month */
+  let cash=150000;
+  for(let k=2;k<=5;k++){const mon=ymAdd(now,-k),f=1-0.035*k+((k*7)%5)/100;
+    const lines=base.lines.map((l,i)=>{const sys=Math.max(40,Math.round(n0(l.sys)*(0.82+((i*k)%7)/25)));const off=(i*3+k)%(11-k)===0?((i+k)%2?-1:1)*(5+((i*k)%4)*k*3):0;const cnt=sys+off;
+      return Object.assign({},l,{sys,avail:sys-10,booked:10,blocked:0,transit:0,cnt,reason:off?RS[(i+k)%RS.length]:'',rem:''})});
+    const dt=mon+'-28';if(!d.counts.some(c=>c.type==='monthly'&&c.date.slice(0,7)===mon))d.counts.push(mk(`IC-${dt.replace(/-/g,'')}-1`,'monthly',dt,'shared',lines));
+    const sales=Math.round(7527939*f),coll=Math.round(sales*(0.86+0.02*(k%3))),dep=Math.round(coll*(0.935+0.012*(k%3))/1000)*1000,pin=480000+k*9000,pout=470000+k*11000-(k===3?5000:0);
+    const pcCash=cash,book=pcCash+(k===4?600:0),pcOpen=book-pin+pout;cash=pcOpen;
+    d.closings[mon]={mon,status:'shared',notes:k===4?{pc:'৳600 short — receipt missing, being traced',cash:'Deposited on the 1st'}:k===3?{sales:'Two big chemists paid late'}:{},
+      v:{inv:Math.round(1011*f),sales,rej:Math.round(sales*(0.017+0.003*k)),ret:Math.round(sales*(0.02+0.002*(k%3))),coll,dep,depnext:ymAdd(mon,1)+'-02',pcOpen,pcIn:pin,pcOut:pout,pcCash}}}
+  /* this month: weekly full (batch), weekly full (SKU wise), weekly partial and today's spot check */
+  const agg=new Map();for(const l of base.lines){const o=agg.get(l.code)||Object.assign({},l,{batch:'',exp:'',sys:0,avail:0,booked:0,restr:0,blocked:0,transit:0,cnt:0,reason:''});o.sys+=n0(l.sys);o.avail+=n0(l.sys);o.cnt=o.sys;agg.set(l.code,o)}
+  const sku=[...agg.values()].map((l,i)=>Object.assign({},l,{cnt:i===3?l.sys-8:i===8?l.sys+5:l.sys,reason:i===3?'Damaged':i===8?'Return not posted':''}));
+  const dd=n=>{const x=new Date(today+'T12:00:00');x.setDate(x.getDate()-n);return x.toISOString().slice(0,10)};const D=n=>dd(n).replace(/-/g,'');
+  const wk=base.lines.map((l,i)=>Object.assign({},l,{cnt:i===5?n0(l.sys)-4:i===11?n0(l.sys)-2:n0(l.sys),reason:i===5?'Delivery not posted':i===11?'Counting error':''}));
+  const top=[...new Set(base.lines.slice().sort((a,b)=>n0(b.sys)*n0(b.tp)-n0(a.sys)*n0(a.tp)).map(l=>l.code))].slice(0,5);
+  const part=base.lines.filter(l=>top.includes(l.code)).map((l,i)=>Object.assign({},l,{cnt:i===1?n0(l.sys)-6:n0(l.sys),reason:i===1?'Missing / theft':''}));
+  const spot=base.lines.filter(l=>['NAP50','ROS10','SAL40'].includes(l.code)).map((l,i)=>Object.assign({},l,{cnt:i<3?n0(l.sys)-(i===1?1:0):'',reason:i===1?'Counting error':''}));
+  d.counts.push(mk(`IC-${D(14)}-1`,'weekly_full',dd(14),'shared',sku,{mode:'sku',file:'Monthly_Inventory_Report.xlsx'}));
+  d.counts.push(mk(`IC-${D(7)}-1`,'weekly_full',dd(7),'shared',wk));
+  d.counts.push(mk(`IC-${D(3)}-1`,'weekly_partial',dd(3),'submitted',part));
+  d.counts.push(mk(`IC-${D(0)}-9`,'daily',today,'draft',spot));
+  /* market visits for the last 4 months: plans, visit reports and bills */
+  const W=['HQ','Ex-HQ','OS'];
+  for(let k=1;k<=4;k++){const mon=ymAdd(now,-k);if(d.tours[mon])continue;const n=4+(k%3),V=[];
+    for(let j=0;j<n;j++){const wt=W[(j+k)%3],tg=8+((j*5+k)%9),done=!(j===n-1&&k%2===0),tr=wt==='HQ'?400:wt==='Ex-HQ'?1200+j*100:2200+k*150,ht=wt==='OS'&&j%2?1500:0;
+      V.push({date:mon+'-'+String(4+j*5).padStart(2,'0'),wt,route:'',km:wt==='HQ'?8:wt==='Ex-HQ'?22+j:48+k,mk:3+(j%3),tg,dur:1,night:ht?'Yes':'No',pd:500,tr,ht,done:done?'Yes':'No',
+        pv:done?tg-((j+k)%3):0,apd:done?500:0,atr:done?tr+((j%2?-1:1)*(50*k)):0,aht:done?ht:0,vc:done?(18000+j*7000+k*2500):0})}
+    d.tours[mon]={mon,status:'shared',plan:{status:'shared'},report:{status:'shared'},bill:{status:'shared'},visits:V,risk:[],newc:k===2?[{name:'Shapla Medicine Corner',real:'Yes',biz:'Yes',tk:8000,sa:'Yes'}]:[],nv:{}}}}
 const mcReasons=()=>MC.data.set.reasons.split('\n').map(s=>s.trim()).filter(Boolean);
 /* TP for a product: material master, or (demo only) a stable made-up price */
 function mcTP(code){const m=MC.data.set.master||{};if(m[code]!=null)return +m[code]||0;if(typeof DEMO_TOKEN!=='undefined'){let h=0;for(const c of String(code))h=(h*31+c.charCodeAt(0))>>>0;return [12,25,40,60,85,120,180,240,350,520][h%10]*(1+(h%7)/10)}return 0}
@@ -4083,7 +4118,7 @@ function mcTourSum(mon){const T=MC.data.tours[mon];if(!T)return null;const V=T.v
     parties:sum(V,x=>n0(x.tg)),visited:sum(V.filter(x=>x.done==='Yes'),x=>x.cl?mcVisitCl(x).on:n0(x.pv)),coll:sum(V,x=>n0(x.vc)),status:st('plan'),plan:st('plan'),report:st('report'),bill:st('bill')}}
 async function mcTour(){const P=$('mcPage'),mon=MC.tmon,s=MC.data.set;const T=MC.data.tours[mon]||{mon,visits:[],risk:[],newc:[]};MC.data.tours[mon]=T;T.risk=T.risk||[];T.newc=T.newc||[];T.nv=T.nv||{};
   if(!T.plan)T.plan={status:T.status||'draft'};T.report=T.report||{status:'draft'};T.bill=T.bill||{status:'draft'};const sec=MC.tsec;const M=await mcMaster();
-  if(typeof DEMO_TOKEN!=='undefined'&&!MC.data.seeded3&&M.routes.length){MC.data.seeded3=1;for(const TT of Object.values(MC.data.tours)){(TT.visits||[]).forEach((x,k)=>{if(!x.rid){const r=M.routes[k%M.routes.length];x.rid=r.id;x.rname=r.name;x.sa=r.sa;x.terrs=r.terrs.slice(0,k%2?1:2).map(t=>t.code)}});
+  if(typeof DEMO_TOKEN!=='undefined'&&M.routes.length&&Object.values(MC.data.tours).some(TT=>(TT.visits||[]).some(x=>!x.rid))){MC.data.seeded3=1;for(const TT of Object.values(MC.data.tours)){(TT.visits||[]).forEach((x,k)=>{if(!x.rid){const r=M.routes[k%M.routes.length];x.rid=r.id;x.rname=r.name;x.sa=r.sa;x.terrs=r.terrs.slice(0,k%2?1:2).map(t=>t.code)}});
     (TT.risk||[]).forEach(x=>{if(!x.code){const m=String(x.name||'').match(/\((C\d+)\)/);if(m){x.code=m[1];Object.assign(x,mcCustInfo(x.code))}}})}await mcSave()}
   const dayN=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short'}):'';const days=new Date(+mon.slice(0,4),+mon.slice(5,7),0).getDate();
   const S2=mcTourSum(mon);const st=k=>T[k].status;const pend=mcPending(T,mon);
