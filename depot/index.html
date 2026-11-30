@@ -92,6 +92,24 @@
 
 .mcin.mcdmg{background:#fff7f3;border-color:#f3c9b4}
 .mcin.mcdmg:focus{border-color:#e8833a}
+
+.mmcard{background:#fff;border:1px solid #e3eaee;border-radius:14px;padding:18px 20px;box-shadow:0 1px 2px rgba(16,40,50,.04)}
+.mmhead{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+.mmtitle{font-size:18px;font-weight:800;color:#13313d}.mmsub{font-size:13px;color:#6b7c84;margin-top:2px}
+.mmst{font-size:13px;padding:8px 12px;border-radius:10px;background:#f3f6f8;color:#33505c}.mmst.ok{background:#edf8f1;color:#0f6b38}.mmst.loc{background:#fff6ec;color:#9a4d0b}
+.mmkpi{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+.mmkpi>div{background:#f6f9fa;border:1px solid #e6edf0;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.mmkpi span{font-size:12px;color:#6b7c84}.mmkpi b{font-size:20px;color:#13313d}.mmkpi small{font-size:11px;color:#8a9aa2}
+.mmtool{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.mmtool input{flex:0 1 380px;padding:9px 14px;border:1.5px solid #d5dfe4;border-radius:999px;font-size:14px}
+.mmtool input:focus{outline:none;border-color:#126b73}.mmcnt{font-size:13px;color:#6b7c84}
+.mmtbl{max-height:460px;overflow:auto;border:1px solid #e6edf0;border-radius:10px;margin-bottom:14px}
+.mmtbl table{width:100%;border-collapse:collapse;font-size:14px}
+.mmtbl th{position:sticky;top:0;background:#f3f7f8;color:#4d626b;font-size:12px;text-transform:uppercase;letter-spacing:.4px;text-align:left;padding:10px 12px;border-bottom:1px solid #e3eaee;z-index:1}
+.mmtbl th.r,.mmtbl td.r{text-align:right}.mmtbl td{padding:9px 12px;border-bottom:1px solid #f0f4f5}
+.mmtbl tbody tr:nth-child(even){background:#fbfcfd}.mmtbl tbody tr:hover{background:#eef7f6}
+.mmtbl mark{background:#fde68a;border-radius:3px;padding:0 1px}
+@media(max-width:800px){.mmkpi{grid-template-columns:repeat(2,1fr)}}
 </style><title>Depot Management</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>/* app font: chosen per PC in the hidden head-office menu (Ctrl+Shift+H) */
@@ -3703,6 +3721,8 @@ async function mcLoad(){const d=(await getKV('mc'))||{};d.counts=d.counts||[];d.
   if(typeof DEMO_TOKEN!=='undefined'&&d.seeded5&&!d.seeded6){d.seeded6=1;for(let k=2;k<=5;k++){const c=d.closings[ymAdd(ymNow(),-k)];if(c&&c.v&&n0(c.v.sales)){c.v.coll=Math.round(n0(c.v.sales)*(0.57+0.02*(k%3)));c.v.dep=Math.round(c.v.coll*(0.935+0.012*(k%3))/1000)*1000}}await mcSave()}
   if(typeof DEMO_TOKEN!=='undefined'&&!d.seeded2){d.seeded2=1;const m=ymAdd(ymNow(),-1),pm=ymAdd(m,-1),cl=d.closings[m];const c=d.counts.find(x=>x.type==='monthly'&&mcInMon(x,m));
     if(cl&&c&&!d.closings[pm]){const st=Math.round(mcCalc(c).sysV),v=cl.v;d.closings[pm]={mon:pm,status:'shared',notes:{},v:{stock:st-(n0(v.tin)-n0(v.sales)+n0(v.ret)+n0(v.rej)-n0(v.tout)+n0(v.transit))}}}await mcSave()}
+  if(typeof DEMO_TOKEN!=='undefined'&&!d.set.masterNames&&mcMasterN()){const P=['Paracetamol 500mg Tab','Omeprazole 20mg Cap','Cetirizine 10mg Tab','Metformin 500mg Tab','Amlodipine 5mg Tab','Losartan 50mg Tab','Azithromycin 500mg Tab','Ciprofloxacin 500mg Tab','Pantoprazole 40mg Tab','Montelukast 10mg Tab','Vitamin D3 1000IU Cap','Calcium + D Tab','Iron Folic Syrup 200ml','ORS Sachet','Zinc 20mg Tab','Salbutamol Inhaler','Gliclazide 80mg Tab','Atorvastatin 10mg Tab','Ranitidine 150mg Tab','Domperidone 10mg Tab'];
+    const nm={};let i=0;for(const c of Object.keys(d.set.master))if(/^F\d/.test(c))nm[c]=P[i++%P.length]+(i>P.length?' ('+Math.ceil(i/P.length)+')':'');d.set.masterNames=nm;await mcSave()}
   if(typeof DEMO_TOKEN!=='undefined'&&!MC.stk&&d.seeded){const b=d.counts.find(c=>c.type==='monthly');if(b){MC.stk={name:'Stock_Report.xls (demo)',at:new Date().toISOString(),dep:S.cfg.depot||'Model Depot',mode:'batch',rows:b.lines.map(l=>({dep:S.cfg.depot||'',code:l.code,name:l.name,pack:l.pack,batch:l.batch,mfg:'',exp:l.exp,avail:l.avail,booked:l.booked,transit:l.transit,restr:l.restr,blocked:l.blocked}))};await setKV('mcStock',MC.stk)}}
   return d}
 const mcSave=()=>setKV('mc',MC.data);
@@ -3710,7 +3730,7 @@ async function mcMasterPull(d,manual){if(typeof gdReady!=='function'||!gdReady()
   try{const j=await gdApi('master_get');d.set.masterChk=Date.now();
     if(!j||!j.ok){if(manual)toast(/Unknown action/i.test((j&&j.error)||'')?'Head office needs script v11':((j&&j.error)||'Could not reach head office'));await mcSave();return}
     if(!j.n){if(manual)toast('Head office has not uploaded a material master yet');await mcSave();return}
-    const isNew=j.at!==d.set.masterAt||d.set.masterSrc!=='Head office';d.set.master=j.m;d.set.masterAt=j.at;d.set.masterSrc='Head office';
+    const isNew=j.at!==d.set.masterAt||d.set.masterSrc!=='Head office';const [jm,jn]=mcSplitMaster(j.m);j.m=jm;d.set.master=jm;d.set.masterNames=jn;d.set.masterAt=j.at;d.set.masterSrc='Head office';
     let n=0;if(isNew)for(const c of d.counts)if(c.status==='draft')for(const l of c.lines){const tp=j.m[l.code];if(tp!=null&&+tp!==+l.tp){l.tp=+tp;n++}}
     await mcSave();if(isNew||manual)toast(`✅ Material master from head office · ${j.n} products${n?` · ${n} prices updated in counts in progress`:''}`)}catch(e){if(manual)toast(e.message)}}
 
@@ -3761,7 +3781,12 @@ const mcReasons=()=>MC.data.set.reasons.split('\n').map(s=>s.trim()).filter(Bool
 /* TP for a product: material master, or (demo only) a stable made-up price */
 function mcTP(code){const m=MC.data.set.master||{};if(m[code]!=null)return +m[code]||0;if(typeof DEMO_TOKEN!=='undefined'){let h=0;for(const c of String(code))h=(h*31+c.charCodeAt(0))>>>0;return [12,25,40,60,85,120,180,240,350,520][h%10]*(1+(h%7)/10)}return 0}
 const mcInMon=(c,mon)=>c.date.slice(0,7)===mon||(c.date.slice(0,7)===ymAdd(mon,1)&&+c.date.slice(8,10)<=10);
-const mcMasterN=()=>Object.keys(MC.data.set.master||{}).length;
+const mcMasterN=()=>Object.keys(MC.data.set.master||{}).filter(k=>k!=='__names__').length;
+/* material description: head office list first, then any stock report or count that carried the name */
+function mcDescMap(){const o={};const add=(c,n)=>{if(c&&n&&!o[c])o[c]=mcClean(n)};const hn=MC.data.set.masterNames||{};for(const k in hn)add(k,hn[k]);
+  (MC.stk&&MC.stk.rows||[]).forEach(r=>add(r.code,r.name));for(const c of MC.data.counts.slice().reverse())(c.lines||[]).forEach(l=>add(l.code,l.name));return o}
+/* split the __names__ entry the head office list carries */
+function mcSplitMaster(m){const o=Object.assign({},m||{});const nm=o.__names__&&typeof o.__names__==='object'?o.__names__:{};delete o.__names__;return [o,nm]}
 
 async function mcOpen(page){if(page)MC.page=page;['dmHome','rwWrap','ctWrap','tcWrap','miWrap'].forEach(id=>{if($(id))$(id).hidden=true});$('mcWrap').hidden=false;document.body.classList.add('dmon');
   document.title='Month Closing · Depot Management';$('mcWrap').innerHTML='<div class="hint" style="padding:60px;text-align:center">Loading…</div>';await mcLoad();mcRender()}
@@ -4359,17 +4384,25 @@ async function mcSummaryPage(){const P=$('mcPage'),mon=MC.mon,nx=ymAdd(mon,1);co
 /* ================= 5. SETTINGS ================= */
 async function mcSettings(fresh){const P=$('mcPage'),s=MC.data.set;const n=mcMasterN(),demo=typeof DEMO_TOKEN!=='undefined';
   const hoTxt=n?`${s.masterSrc==='Head office'?'✅ Using the <b>head office</b> list':'⚠ Using a list <b>loaded on this PC</b>'} · <b>${n}</b> products${s.masterAt?' · '+esc(s.masterAt):''}${s.masterSrc&&s.masterSrc!=='Head office'?`<div class="mcps">${esc(s.masterSrc)}</div>`:''}`:'⏳ Getting the list from head office…';
-  P.innerHTML=`<div class="migrid2"><div class="mibox"><div class="mih">Material master (product code → TP)</div>
-      <div class="mcmst ${s.masterSrc==='Head office'?'ok':n?'loc':''}" id="msSt">${hoTxt}</div>
-      <p class="hint" style="margin:10px 0 12px">Loaded automatically from head office — nothing to do here.</p>
-      ${n?`<div class="mcgrid mcflat" style="max-height:220px;margin-bottom:12px"><table style="min-width:0"><thead><tr><th>Product code</th><th class="r">TP</th></tr></thead><tbody>${Object.entries(s.master).slice(0,50).map(([k,v])=>`<tr><td class="mono">${esc(k)}</td><td class="r">${fmt(v)}</td></tr>`).join('')}</tbody></table></div>`:''}
-      <details class="mcup"><summary>Upload a material master file <span class="hint">(only if head office asks)</span></summary>
-        <p class="hint" style="margin:8px 0">The file needs the columns <b>Product Code</b> and <b>TP</b>.</p>
-        <label class="btn ghost">⬆ Choose file<input type="file" id="msM" accept=".xlsx,.xls,.csv" hidden></label> <button class="btn ghost" id="msPull">↻ Get from head office again</button></details>
-      <div id="msPrev"></div></div>
-    <div class="mibox"><div class="mih">Short / excess reasons</div><textarea id="msR" rows="9" style="width:100%">${esc(s.reasons)}</textarea>
-      <div class="field" style="margin-top:10px"><label>Signatures on count reports <span class="hint">(comma separated; empty = default for each type)</span></label><input id="msSC" value="${esc(s.signCount)}"></div>
-      <div class="field"><label>Signatures on month closing</label><input id="msSL" value="${esc(s.signClose)}"></div><button class="btn primary" id="msSave">Save settings</button></div></div>`;
+  const D=mcDescMap(),M=s.master||{},codes=Object.keys(M).filter(k=>k!=='__names__').sort((x,y)=>String(D[x]||x).localeCompare(String(D[y]||y)));const withD=codes.filter(c=>D[c]).length;const tps=codes.map(c=>+M[c]||0).filter(Boolean);
+  P.innerHTML=`<div class="mmcard"><div class="mmhead"><div><div class="mmtitle">📋 Material master</div><div class="mmsub">Product prices (TP) used to value every count</div></div>
+      <div class="mmst ${s.masterSrc==='Head office'?'ok':n?'loc':''}" id="msSt">${hoTxt}</div></div>
+    ${n?`<div class="mmkpi"><div><span>Products</span><b>${n}</b></div><div><span>With description</span><b>${withD}</b><small>${n?Math.round(withD/n*100):0}%</small></div><div><span>Average TP</span><b>${tps.length?fmt(Math.round(sum(tps,x=>x)/tps.length)):'—'}</b></div><div><span>TP range</span><b>${tps.length?fmt(Math.min(...tps))+' – '+fmt(Math.max(...tps)):'—'}</b></div><div><span>Updated</span><b style="font-size:14px">${esc((s.masterAt||'—').split(',')[0])}</b><small>${esc(s.masterSrc==='Head office'?'from head office':'loaded on this PC')}</small></div></div>
+    <div class="mmtool"><input id="mmQ" placeholder="🔍  Search material ID or description"><span class="mmcnt" id="mmCnt">${n} products</span><span style="flex:1"></span><button class="btn ghost sm" id="mmXls">⬇ Excel</button><button class="btn ghost sm" id="msPull">↻ Refresh from head office</button></div>
+    <div class="mmtbl"><table><thead><tr><th style="width:56px">#</th><th style="width:150px">Material ID</th><th>Description</th><th class="r" style="width:130px">TP (৳)</th></tr></thead><tbody id="mmBody"></tbody></table></div>`:'<div class="mcnone" style="padding:24px">The list arrives from head office automatically.</div>'}
+    <details class="mcup"><summary>Upload a material master file <span class="hint">(only if head office asks)</span></summary>
+      <p class="hint" style="margin:8px 0">Columns: <b>Material ID / Product Code</b>, <b>Description</b> (optional) and <b>TP</b>.</p>
+      <label class="btn ghost">⬆ Choose file<input type="file" id="msM" accept=".xlsx,.xls,.csv" hidden></label>${n?'':' <button class="btn ghost" id="msPull">↻ Get from head office</button>'}</details>
+    <div id="msPrev"></div></div>
+  <div class="migrid2" style="margin-top:14px"><div class="mibox"><div class="mih">Signatures</div>
+      <div class="field"><label>Signatures on count reports <span class="hint">(comma separated; empty = default for each type)</span></label><input id="msSC" value="${esc(s.signCount)}"></div>
+      <div class="field"><label>Signatures on month closing</label><input id="msSL" value="${esc(s.signClose)}"></div><button class="btn primary" id="msSave">Save settings</button></div>
+    <div class="mibox"><div class="mih">Short / excess reasons <span class="hint">(one per line)</span></div><textarea id="msR" rows="9" style="width:100%">${esc(s.reasons)}</textarea></div></div>`;
+  if(n){const hl=(t,q)=>{t=esc(t);if(!q)return t;const i=t.toLowerCase().indexOf(q);return i<0?t:t.slice(0,i)+'<mark>'+t.slice(i,i+q.length)+'</mark>'+t.slice(i+q.length)};
+    const draw=()=>{const q=$('mmQ').value.trim().toLowerCase();const L=codes.filter(c=>!q||(c+' '+(D[c]||'')).toLowerCase().includes(q));$('mmCnt').textContent=q?`${L.length} of ${n}`:`${n} products`;
+      $('mmBody').innerHTML=L.slice(0,500).map((c,i)=>`<tr><td class="muted">${i+1}</td><td class="mono">${hl(c,q)}</td><td>${D[c]?hl(D[c],q):'<span class="muted">—</span>'}</td><td class="r"><b>${fmt(M[c])}</b></td></tr>`).join('')||'<tr><td colspan="4" class="miempty">No match.</td></tr>'};
+    draw();$('mmQ').oninput=draw;
+    $('mmXls').onclick=()=>{const w=XLSX.utils.book_new();const ws=XLSX.utils.aoa_to_sheet([['Material master'],['Depot',S.cfg.depot||''],['Source',s.masterSrc||''],['Updated',s.masterAt||''],[],['#','Material ID','Description','TP'],...codes.map((c,i)=>[i+1,c,D[c]||'',+M[c]||0])]);ws['!cols']=[{wch:5},{wch:16},{wch:44},{wch:12}];XLSX.utils.book_append_sheet(w,ws,'Material master');XLSX.writeFile(w,`Material_Master_${todayISO()}.xlsx`)}}
   /* load instantly: every time Settings opens, fetch the head office list in the background */
   if(!fresh&&!demo){mcMasterPull(MC.data,false).then(()=>{if($('msSt')&&!MC.msPend)mcSettings(true)})}
   $('msPull').onclick=async()=>{if(demo){toast('✅ Demo: head office list is up to date');return}await mcMasterPull(MC.data,true);mcSettings(true)};
@@ -4377,14 +4410,14 @@ async function mcSettings(fresh){const P=$('mcPage'),s=MC.data.set;const n=mcMas
   $('msM').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const m=await mcReadMaster(f);const n=Object.keys(m).length,cur=s.master||{},changed=Object.keys(m).filter(k=>cur[k]!=null&&+cur[k]!==+m[k]).length,fresh=Object.keys(m).filter(k=>cur[k]==null).length;
     const drafts=MC.data.counts.filter(c=>c.status==='draft').length;MC.msPend=1;
     $('msPrev').innerHTML=`<div class="mcwarn mcforce" style="display:block;margin-top:12px"><b>⚠ Not saved yet — this file is NOT in use until you press Save</b><p style="margin:6px 0 8px">${esc(f.name)} has <b>${n}</b> products${mcMasterN()?` — ${changed} prices differ from the ${esc(s.masterSrc||'current')} list and ${fresh} are new`:''}. ${s.masterSrc==='Head office'?'This PC will stop using the head office list until head office uploads a newer one. ':''}${drafts?`Prices in ${drafts} count${drafts>1?'s':''} in progress will change. `:''}Submitted counts keep their prices.</p>
-      <div class="mcgrid mcflat" style="max-height:180px;margin-bottom:10px"><table style="min-width:0"><thead><tr><th>Product code</th><th class="r">TP in file</th><th class="r">Current TP</th></tr></thead><tbody>${Object.entries(m).slice(0,8).map(([k,v])=>`<tr><td class="mono">${esc(k)}</td><td class="r">${fmt(v)}</td><td class="r ${cur[k]!=null&&+cur[k]!==+v?'mcred':''}">${cur[k]!=null?fmt(cur[k]):'—'}</td></tr>`).join('')}</tbody></table></div>
+      <div class="mcgrid mcflat" style="max-height:180px;margin-bottom:10px"><table style="min-width:0"><thead><tr><th>Material ID</th><th>Description</th><th class="r">TP in file</th><th class="r">Current TP</th></tr></thead><tbody>${Object.entries(m).slice(0,8).map(([k,v])=>`<tr><td class="mono">${esc(k)}</td><td>${esc((m.__n||{})[k]||mcDescMap()[k]||'—')}</td><td class="r">${fmt(v)}</td><td class="r ${cur[k]!=null&&+cur[k]!==+v?'mcred':''}">${cur[k]!=null?fmt(cur[k]):'—'}</td></tr>`).join('')}</tbody></table></div>
       <button class="btn primary mcbig" id="msOk">💾 SAVE THIS MATERIAL MASTER</button><button class="btn ghost" id="msNo" style="margin-top:8px;width:100%">Cancel — keep the current list</button></div>`;
     $('msPrev').scrollIntoView({behavior:'smooth',block:'center'});
     $('msNo').onclick=()=>{MC.msPend=0;$('msPrev').innerHTML=''};
-    $('msOk').onclick=async()=>{MC.msPend=0;s.master=m;s.masterAt=new Date().toLocaleString('en-GB');s.masterSrc='Loaded on this PC ('+f.name+')';let k=0;for(const c of MC.data.counts)if(c.status==='draft')for(const l of c.lines){const tp=m[l.code];if(tp!=null&&+tp!==+l.tp){l.tp=+tp;k++}}await mcSave();toast(`✅ ${n} products saved${k?` · ${k} prices updated in counts in progress`:''}`);mcSettings(true)}}catch(x){toast(x.message)}finally{e.target.value=''}}}
+    $('msOk').onclick=async()=>{MC.msPend=0;s.master=Object.assign({},m);s.masterNames=Object.assign({},s.masterNames||{},m.__n||{});s.masterAt=new Date().toLocaleString('en-GB');s.masterSrc='Loaded on this PC ('+f.name+')';let k=0;for(const c of MC.data.counts)if(c.status==='draft')for(const l of c.lines){const tp=m[l.code];if(tp!=null&&+tp!==+l.tp){l.tp=+tp;k++}}await mcSave();toast(`✅ ${n} products saved${k?` · ${k} prices updated in counts in progress`:''}`);mcSettings(true)}}catch(x){toast(x.message)}finally{e.target.value=''}}}
 async function mcReadMaster(file){const sheets=await mcAoa(file);const nk=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  for(const sh of sheets)for(let i=0;i<Math.min(30,sh.rows.length);i++){const h=sh.rows[i].map(nk);const ci=['productcode','materialcode','code'].map(a=>h.indexOf(a)).find(x=>x>=0);const ti=['tp','tradeprice','tpprice','unittp','price'].map(a=>h.indexOf(a)).find(x=>x>=0);
-    if(ci==null||ti==null||ci<0||ti<0)continue;const m={};for(const r of sh.rows.slice(i+1)){const c=String(r[ci]||'').trim();if(c)m[c]=+String(r[ti]).replace(/[^\d.]/g,'')||0}if(Object.keys(m).length)return m}
+  for(const sh of sheets)for(let i=0;i<Math.min(30,sh.rows.length);i++){const h=sh.rows[i].map(nk);const ci=['productcode','materialcode','code'].map(a=>h.indexOf(a)).find(x=>x>=0);const ti=['tp','tradeprice','tpprice','unittp','price'].map(a=>h.indexOf(a)).find(x=>x>=0);const di=['materialdescription','description','productname','materialname','productdescription','name'].map(a=>h.indexOf(a)).find(x=>x>=0);
+    if(ci==null||ti==null||ci<0||ti<0)continue;const m={},nm={};for(const r of sh.rows.slice(i+1)){const c=String(r[ci]||'').trim();if(c){m[c]=+String(r[ti]).replace(/[^\d.]/g,'')||0;if(di!=null&&di>=0&&mcClean(r[di]))nm[c]=mcClean(r[di])}}if(Object.keys(m).length){Object.defineProperty(m,'__n',{value:nm,enumerable:false});return m}}
   throw new Error('Needs two columns: Product Code and TP')}
 
 /* =============== Boot =============== */
