@@ -356,7 +356,7 @@ main{max-width:1280px;margin:0 auto;padding:20px 20px 30px}
 .ctpage{max-width:1240px;margin:0 auto;padding:18px 16px 40px}
 .ctctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px}.ctctl label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2)}.ctctl input{height:34px;border:1px solid var(--line2);border-radius:8px;padding:0 8px;font:inherit}
 .ctin{width:130px;height:34px;border:1px solid var(--line2);border-radius:8px;padding:0 8px;font:inherit;text-align:right}.ctin:focus{outline:2px solid var(--brandSoft);border-color:var(--brand)}
-.cttbl tfoot td{background:#f6faf9;border-top:2px solid var(--line)}.ctlate{color:var(--bad);font-weight:600}
+.cttbl tfoot td{background:#f6faf9;border-top:2px solid var(--line)}.ctterr tr.ctrt td{background:#f3f8f7;border-top:2px solid var(--line)}.cttr td{font-size:13px}.cttc{padding-left:14px;color:var(--ink2,#44545c);font-family:ui-monospace,monospace;font-size:12.5px}.ctterr .ctin{width:120px}.ctlate{color:var(--bad);font-weight:600}
 .ctach{display:inline-block;min-width:48px;text-align:center;border-radius:10px;padding:2px 8px;font-weight:600;font-size:12.5px}.ctach.g{background:#dff5ea;color:#13734a}.ctach.m{background:#fdf1d8;color:#9a6200}.ctach.b{background:#fde4e4;color:#b42318}
 .ctpb{display:block;height:8px;background:#eef0f2;border-radius:4px}.ctpb i{display:block;height:100%;border-radius:4px}.ctpb i.g{background:#1baf7a}.ctpb i.m{background:#eda100}.ctpb i.b{background:#e34948}
 .ctsp{display:inline-flex;align-items:flex-end;gap:2px;height:22px}.ctsp i{width:6px;border-radius:2px}.ctsp i.g{background:#1baf7a}.ctsp i.m{background:#eda100}.ctsp i.b{background:#e34948}
@@ -2481,13 +2481,13 @@ async function ctRouteMaster(){const sets=await rwAll('settings').catch(()=>[]);
 const ctRouteOf=(t2,terr,fallback)=>(t2[terr]&&t2[terr].route)||fallback||terr;
 /* current outstanding per route from the latest receivable report */
 async function ctOutstanding(){const t2=await ctRouteMaster();const L=await rwLatest().catch(()=>null);const routes=new Map();
-  const get=(name)=>{let o=routes.get(name);if(!o){o={route:name,terrs:new Set(),out:0,chem:new Set(),inv:0,over:0,sa:''};routes.set(name,o)}return o};
-  if(L)for(const r of L.rows){const amt=+r.recv||0;if(amt<=0)continue;const o=get(ctRouteOf(t2,r.route,r.route));o.terrs.add(r.route);o.out+=amt;o.chem.add(r.code);o.inv++;if((+r.days||0)>44)o.over+=amt;if(!o.sa&&t2[r.route])o.sa=t2[r.route].sa}
+  const get=(name)=>{let o=routes.get(name);if(!o){o={route:name,terrs:new Set(),out:0,chem:new Set(),inv:0,over:0,sa:'',tm:{}};routes.set(name,o)}return o};const tget=(o,t)=>o.tm[t]=o.tm[t]||{code:t,out:0,over:0,chem:new Set(),inv:0};
+  if(L)for(const r of L.rows){const amt=+r.recv||0;if(amt<=0)continue;const o=get(ctRouteOf(t2,r.route,r.route));o.terrs.add(r.route);o.out+=amt;o.chem.add(r.code);o.inv++;if((+r.days||0)>44)o.over+=amt;{const q=tget(o,r.route);q.out+=amt;q.chem.add(r.code);q.inv++;if((+r.days||0)>44)q.over+=amt;if(r.mio&&!q.mio)q.mio=r.mio}if(!o.sa&&t2[r.route])o.sa=t2[r.route].sa}
   /* routes that only appear in the route master or collections still get a row */
-  for(const [t,v] of Object.entries(t2)){const o=get(v.route);o.terrs.add(t);if(!o.sa)o.sa=v.sa}
+  for(const [t,v] of Object.entries(t2)){const o=get(v.route);o.terrs.add(t);tget(o,t);if(!o.sa)o.sa=v.sa}
   /* latest DA name from collections */
   const days=Object.keys(S.ctColl).sort();for(const d of days)for(const [t,c] of Object.entries(S.ctColl[d]))if(c.da){const o=routes.get(ctRouteOf(t2,t,c.route));if(o)o.da=c.da}
-  return {rep:L&&L.rep,t2,list:[...routes.values()].map(o=>({...o,sa:o.da||o.sa||'',chem:o.chem.size,terrs:[...o.terrs]})).filter(o=>o.out>0||o.terrs.length).sort((a,b)=>b.out-a.out)}}
+  return {rep:L&&L.rep,t2,list:[...routes.values()].map(o=>({...o,sa:o.da||o.sa||'',chem:o.chem.size,terrs:[...o.terrs],tl:Object.values(o.tm).map(q=>({...q,chem:q.chem.size})).sort((a,b)=>b.out-a.out)})).filter(o=>o.out>0||o.terrs.length).sort((a,b)=>b.out-a.out)}}
 /* collected per route for one date */
 function ctAchieved(t2,date){const out={};const d=S.ctColl[date]||{};for(const [t,c] of Object.entries(d)){const r=ctRouteOf(t2,t,c.route);const o=out[r]=out[r]||{sa:0,mio:0,total:0,da:''};o.sa+=c.sa;o.mio+=c.mio;o.total+=c.total;if(c.da)o.da=c.da}return out}
 const ctWorkLeft=(from)=>{const d=new Date(from+'T12:00:00');const end=new Date(d.getFullYear(),d.getMonth()+1,0);let n=0;for(const x=new Date(d);x<=end;x.setDate(x.getDate()+1))if(x.getDay()!==5)n++;return Math.max(1,n)};
@@ -2552,33 +2552,39 @@ const done=H.filter(x=>x.has).slice(-5);const today=todayISO();
 /* ---------- set target ---------- */
 async function ctSet(){const P=$('ctPage');const today=todayISO();CT.date=CT.date&&CT.date>=today?CT.date:today;
   const {list,t2,rep}=await ctOutstanding();const saved=S.ctTargets[CT.date];CT.inputs={};
-  const avg7={};const days=Object.keys(S.ctColl).sort().slice(-7);for(const d of days){const A=ctAchieved(t2,d);for(const [r,a] of Object.entries(A))avg7[r]=(avg7[r]||0)+a.total/days.length}
-  for(const x of list)CT.inputs[x.route]=saved&&saved.routes[x.route]?saved.routes[x.route].target:'';
-  const left=ctWorkLeft(CT.date);
-  P.innerHTML=`<div class="ptitle"><div><h2>Set collection target</h2><p>Enter the amount each route / SA should collect. The % and "days to clear" update as you type.</p></div></div>
+  const avg7={},tavg={};const days=Object.keys(S.ctColl).sort().slice(-7);for(const d of days){const A=ctAchieved(t2,d);for(const [r,a] of Object.entries(A))avg7[r]=(avg7[r]||0)+a.total/days.length;for(const [t,c] of Object.entries(S.ctColl[d]||{}))tavg[t]=(tavg[t]||0)+(+c.total||0)/days.length}
+  /* territory inputs; an old route-only target is split by each territory's share of the dues */
+  for(const x of list){const sv=saved&&saved.routes[x.route];for(const q of x.tl){let v='';if(sv&&sv.terrT&&sv.terrT[q.code])v=sv.terrT[q.code].target;else if(sv&&!sv.terrT&&sv.target)v=Math.round(sv.target*(x.out?q.out/x.out:1/x.tl.length)/100)*100||'';CT.inputs[q.code]=v}}
+  const left=ctWorkLeft(CT.date);const nT=sum(list,x=>x.tl.length);
+  const pc=(v,o)=>v&&o?pct(v,o).toFixed(1)+'%':'—';
+  P.innerHTML=`<div class="ptitle"><div><h2>Set collection target</h2><p>Enter the target for each <b>territory</b>. Each route’s target is the total of its territories and is worked out for you.</p></div></div>
     <div class="card ctctl"><label>Target date <input type="date" id="ctD" min="${today}" value="${CT.date}"></label>
-      <span class="hint">${left} working day(s) left this month (Fridays off)${saved?` · <b>saved ${fmtStamp(saved.at)}</b>`:''}</span><span style="flex:1"></span>
+      <span class="hint">${left} working day(s) left this month (Fridays off) · ${list.length} routes · ${nT} territories${saved?` · <b>saved ${fmtStamp(saved.at)}</b>`:''}</span><span style="flex:1"></span>
       <label>Fill all <input id="ctPct" type="number" min="0" max="100" step="0.5" placeholder="%" style="width:70px"> % of outstanding</label><button class="btn ghost sm" id="ctFillP">Apply</button>
       <button class="btn ghost sm" id="ctFillM" title="Outstanding ÷ working days left">Clear by month end</button><button class="btn ghost sm" id="ctFill7" ${days.length?'':'disabled'} title="Average of the last ${days.length} uploaded days">Last ${days.length||7}-day average</button><button class="btn ghost sm" id="ctClr">Clear</button></div>
     ${rep?'':'<div class="note warn" style="margin:10px 0">No receivable report yet — outstanding is unknown. Upload it in Route Wise Receivable for % and days to clear.</div>'}
-    <div class="card ic" style="margin-top:12px;padding:0"><div class="tw"><table class="tbl cttbl"><thead><tr><th>Route</th><th>SA / DA</th><th class="num">Chemists</th><th class="num">Invoices</th><th class="num">Outstanding</th><th class="num">Overdue &gt;44d</th><th class="num">Avg / day (7d)</th><th class="num" style="width:150px">Target (৳)</th><th class="num">% of due</th><th class="num">Days to clear</th></tr></thead>
-    <tbody>${list.map(x=>`<tr data-r="${esc(x.route)}"><td><b>${esc(x.route)}</b><div class="hint">${x.terrs.slice(0,4).map(esc).join(', ')}</div></td><td>${esc(x.sa||'—')}</td><td class="num">${x.chem||'—'}</td><td class="num">${x.inv||'—'}</td><td class="num">${x.out?tk(x.out):'—'}</td>
-      <td class="num">${x.over?`<span style="color:var(--bad)">${tk(x.over)}</span>`:'—'}</td><td class="num">${avg7[x.route]?tk(avg7[x.route]):'—'}</td>
-      <td class="num"><input class="ctin" type="number" min="0" step="100" data-ti="${esc(x.route)}" value="${CT.inputs[x.route]}"></td><td class="num" data-pc></td><td class="num" data-dc></td></tr>`).join('')}</tbody>
+    <div class="card ic" style="margin-top:12px;padding:0"><div class="tw"><table class="tbl cttbl ctterr"><thead><tr><th>Route / territory</th><th>SA / DA · MIO</th><th class="num">Chemists</th><th class="num">Invoices</th><th class="num">Outstanding</th><th class="num">Overdue &gt;44d</th><th class="num">Avg / day (7d)</th><th class="num" style="width:150px">Target (৳)</th><th class="num">% of due</th><th class="num">Days to clear</th></tr></thead>
+    <tbody>${list.map(x=>`<tr class="ctrt" data-r="${esc(x.route)}"><td><b>${esc(x.route)}</b><div class="hint">${x.tl.length} territor${x.tl.length===1?'y':'ies'}</div></td><td>${esc(x.sa||'—')}</td><td class="num">${x.chem||'—'}</td><td class="num">${x.inv||'—'}</td><td class="num"><b>${x.out?tk(x.out):'—'}</b></td>
+      <td class="num">${x.over?`<span style="color:var(--bad)">${tk(x.over)}</span>`:'—'}</td><td class="num">${avg7[x.route]?tk(avg7[x.route]):'—'}</td><td class="num"><b data-rt>—</b><div class="hint">auto · sum of territories</div></td><td class="num" data-pc></td><td class="num" data-dc></td></tr>
+      ${x.tl.map(q=>`<tr class="cttr" data-t="${esc(q.code)}" data-of="${esc(x.route)}"><td><span class="cttc">↳ ${esc(q.code)}</span></td><td class="hint">${esc(q.mio||'')}</td><td class="num">${q.chem||'—'}</td><td class="num">${q.inv||'—'}</td><td class="num">${q.out?tk(q.out):'—'}</td>
+        <td class="num">${q.over?`<span style="color:var(--bad)">${tk(q.over)}</span>`:'—'}</td><td class="num">${tavg[q.code]?tk(tavg[q.code]):'—'}</td>
+        <td class="num"><input class="ctin" type="number" min="0" step="100" data-ti="${esc(q.code)}" value="${CT.inputs[q.code]}"></td><td class="num" data-pc></td><td class="num" data-dc></td></tr>`).join('')}`).join('')}</tbody>
     <tfoot><tr><td colspan="4"><b>Total</b></td><td class="num"><b>${tk(sum(list,x=>x.out))}</b></td><td class="num">${tk(sum(list,x=>x.over))}</td><td></td><td class="num"><b id="ctTot"></b></td><td class="num" id="ctTotP"></td><td class="num" id="ctTotD"></td></tr></tfoot></table></div></div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn primary" id="ctSave">💾 Save target for ${fmtDate(CT.date)}</button></div>`;
-  const by=new Map(list.map(x=>[x.route,x]));
-  const upd=()=>{let T=0;P.querySelectorAll('tr[data-r]').forEach(tr=>{const x=by.get(tr.dataset.r);const v=+CT.inputs[x.route]||0;T+=v;
-      tr.querySelector('[data-pc]').textContent=v&&x.out?pct(v,x.out).toFixed(1)+'%':'—';
-      const dd=v&&x.out?Math.ceil(x.out/v):null;const c=tr.querySelector('[data-dc]');c.innerHTML=dd==null?'—':`<span class="${dd>left?'ctlate':''}">${dd} day${dd>1?'s':''}</span>`});
+  const by=new Map(list.map(x=>[x.route,x]));const tq=new Map();list.forEach(x=>x.tl.forEach(q=>tq.set(q.code,q)));
+  const dcell=(c,v,o)=>{const dd=v&&o?Math.ceil(o/v):null;c.innerHTML=dd==null?'—':`<span class="${dd>left?'ctlate':''}">${dd} day${dd>1?'s':''}</span>`};
+  const rtT=x=>sum(x.tl,q=>+CT.inputs[q.code]||0);
+  const upd=()=>{let T=0;P.querySelectorAll('tr[data-t]').forEach(tr=>{const q=tq.get(tr.dataset.t),v=+CT.inputs[q.code]||0;tr.querySelector('[data-pc]').textContent=pc(v,q.out);dcell(tr.querySelector('[data-dc]'),v,q.out)});
+    P.querySelectorAll('tr[data-r]').forEach(tr=>{const x=by.get(tr.dataset.r),v=rtT(x);T+=v;tr.querySelector('[data-rt]').textContent=v?tk(v):'—';tr.querySelector('[data-pc]').textContent=pc(v,x.out);dcell(tr.querySelector('[data-dc]'),v,x.out)});
     const O=sum(list,x=>x.out);$('ctTot').textContent=tk(T);$('ctTotP').textContent=T&&O?pct(T,O).toFixed(1)+'%':'';$('ctTotD').textContent=T&&O?Math.ceil(O/T)+' days':''};
-  const fill=f=>{list.forEach(x=>{const v=f(x);CT.inputs[x.route]=v>0?Math.round(v/100)*100:''});P.querySelectorAll('[data-ti]').forEach(i=>i.value=CT.inputs[i.dataset.ti]);upd()};
+  const fill=f=>{tq.forEach(q=>{const v=f(q);CT.inputs[q.code]=v>0?Math.round(v/100)*100:''});P.querySelectorAll('[data-ti]').forEach(i=>i.value=CT.inputs[i.dataset.ti]);upd()};
   P.querySelectorAll('[data-ti]').forEach(i=>i.oninput=()=>{CT.inputs[i.dataset.ti]=i.value;upd()});
-  $('ctFillP').onclick=()=>{const p=+$('ctPct').value;if(!(p>0)){toast('Enter a %');return}fill(x=>x.out*p/100)};
-  $('ctFillM').onclick=()=>fill(x=>x.out/left);$('ctFill7').onclick=()=>fill(x=>avg7[x.route]||0);$('ctClr').onclick=()=>fill(()=>0);
+  $('ctFillP').onclick=()=>{const p=+$('ctPct').value;if(!(p>0)){toast('Enter a %');return}fill(q=>q.out*p/100)};
+  $('ctFillM').onclick=()=>fill(q=>q.out/left);$('ctFill7').onclick=()=>fill(q=>tavg[q.code]||0);$('ctClr').onclick=()=>fill(()=>0);
   $('ctD').onchange=e=>{if(e.target.value<today){toast('Targets can only be set for today or later');e.target.value=CT.date;return}CT.date=e.target.value;ctSet()};
-  $('ctSave').onclick=()=>{const routes={};for(const x of list){const v=+CT.inputs[x.route]||0;if(v>0)routes[x.route]={target:Math.round(v),out:Math.round(x.out),over:Math.round(x.over),chem:x.chem,inv:x.inv,sa:x.sa,terrs:x.terrs}}
-    if(!Object.keys(routes).length){toast('Enter at least one target');return}
+  $('ctSave').onclick=()=>{const routes={};for(const x of list){const terrT={};for(const q of x.tl){const v=+CT.inputs[q.code]||0;if(v>0)terrT[q.code]={target:Math.round(v),out:Math.round(q.out),over:Math.round(q.over),chem:q.chem,inv:q.inv,mio:q.mio||''}}
+      const v=sum(Object.values(terrT),t=>t.target);if(v>0)routes[x.route]={target:v,out:Math.round(x.out),over:Math.round(x.over),chem:x.chem,inv:x.inv,sa:x.sa,terrs:x.terrs,terrT}}
+    if(!Object.keys(routes).length){toast('Enter at least one territory target');return}
     ctConfirm({routes,list,avg7,left,rep,days:days.length})};
   upd()}
 
@@ -2598,7 +2604,7 @@ async function ctResults(){const P=$('ctPage');const {list,t2}=await ctOutstandi
   if(!days.length){P.innerHTML='<div class="card empty"><div class="big">📋</div><h3>No days yet</h3><div class="hint">Set a target and upload the DA Collection report.</div></div>';return}
   const d=CT.sel&&days.includes(CT.sel)?CT.sel:days[0];const T=S.ctTargets[d];const A=ctAchieved(t2,d);
   const names=[...new Set([...Object.keys(T?T.routes:{}),...Object.keys(A)])];const outOf=new Map(list.map(x=>[x.route,x]));
-  const rows=names.map(r=>{const t=T&&T.routes[r];const a=A[r]||{sa:0,mio:0,total:0,da:''};return {r,sa:a.da||(t&&t.sa)||(outOf.get(r)||{}).sa||'',t:t?t.target:0,a:a.total,s:a.sa,m:a.mio}}).sort((x,y)=>(y.t?y.a/y.t:-1)-(x.t?x.a/x.t:-1)||y.a-x.a);
+  const CD=S.ctColl[d]||{};const rows=names.map(r=>{const t=T&&T.routes[r];const a=A[r]||{sa:0,mio:0,total:0,da:''};const tc=[...new Set([...Object.keys((t&&t.terrT)||{}),...Object.keys(CD).filter(k=>ctRouteOf(t2,k,CD[k].route)===r)])].sort();return {r,sa:a.da||(t&&t.sa)||(outOf.get(r)||{}).sa||'',t:t?t.target:0,a:a.total,s:a.sa,m:a.mio,tr:tc.map(c=>{const z=CD[c]||{};return {c,t:t&&t.terrT&&t.terrT[c]?t.terrT[c].target:0,s:+z.sa||0,m:+z.mio||0,a:+z.total||0}})}}).sort((x,y)=>(y.t?y.a/y.t:-1)-(x.t?x.a/x.t:-1)||y.a-x.a);
   const TT=sum(rows,x=>x.t),AA=sum(rows.filter(x=>x.t),x=>x.a),extra=sum(rows.filter(x=>!x.t),x=>x.a);
   P.innerHTML=`<div class="ptitle"><div><h2>Results · ${fmtDate(d)}</h2><p>${T?`Target set ${fmtStamp(T.at)} · ${ctSyncBadge(T)}${T.sync&&T.sync.result&&T.sync.result.ok?' · <span class="pill ok">result shared</span>':''}`:'No target was set for this day'} · ${S.ctColl[d]?'DA Collection report uploaded':'<span style="color:var(--bad)">collection report not uploaded yet</span>'}</p></div>
     <div class="acts"><select id="ctSel" class="tgsel">${days.map(x=>`<option value="${x}" ${x===d?'selected':''}>${fmtDate(x)}${S.ctTargets[x]?' · target':''}${S.ctColl[x]?' · collection':''}</option>`).join('')}</select><button class="btn ghost" id="ctXl">Export (Excel)</button></div></div>
@@ -2608,14 +2614,14 @@ async function ctResults(){const P=$('ctPage');const {list,t2}=await ctOutstandi
       <div class="card kpi k5"><div class="l">From routes without target</div><div class="v">${tk(extra)}</div><div class="s">${rows.filter(x=>!x.t&&x.a).length} route(s)</div></div></div>
     <div class="card ic" style="padding:0"><div class="tw"><table class="tbl"><thead><tr><th>Route</th><th>SA / DA</th><th class="num">Target</th><th class="num">By SA</th><th class="num">By MIO</th><th class="num">Total collected</th><th class="num">Achievement</th><th style="width:160px"></th></tr></thead><tbody>
     ${rows.map(x=>{const p=x.t?pct(x.a,x.t):null;return `<tr><td><b>${esc(x.r)}</b></td><td>${esc(x.sa||'—')}</td><td class="num">${x.t?tk(x.t):'<span class="muted">—</span>'}</td><td class="num">${tk(x.s)}</td><td class="num">${tk(x.m)}</td><td class="num"><b>${tk(x.a)}</b></td>
-      <td class="num">${p==null?'<span class="muted">no target</span>':`<span class="ctach ${p>=90?'g':p>=60?'m':'b'}">${p.toFixed(0)}%</span>`}</td><td>${p==null?'':`<span class="ctpb"><i style="width:${Math.min(100,p)}%" class="${p>=90?'g':p>=60?'m':'b'}"></i></span>`}</td></tr>`}).join('')}</tbody></table></div></div>`;
+      <td class="num">${p==null?'<span class="muted">no target</span>':`<span class="ctach ${p>=90?'g':p>=60?'m':'b'}">${p.toFixed(0)}%</span>`}</td><td>${p==null?'':`<span class="ctpb"><i style="width:${Math.min(100,p)}%" class="${p>=90?'g':p>=60?'m':'b'}"></i></span>`}</td></tr>`+(x.tr.length>1||(x.tr.length&&x.tr[0].t)?x.tr.map(y=>{const q=y.t?pct(y.a,y.t):null;return `<tr class="cttr"><td><span class="cttc">↳ ${esc(y.c)}</span></td><td></td><td class="num">${y.t?tk(y.t):'<span class="muted">—</span>'}</td><td class="num">${tk(y.s)}</td><td class="num">${tk(y.m)}</td><td class="num">${tk(y.a)}</td><td class="num">${q==null?'':`<span class="ctach ${q>=90?'g':q>=60?'m':'b'}">${q.toFixed(0)}%</span>`}</td><td></td></tr>`}).join(''):'')}).join('')}</tbody></table></div></div>`;
   $('ctSel').onchange=e=>{CT.sel=e.target.value;ctResults()};
   $('ctXl').onclick=()=>{const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([[`Collection target · ${S.cfg.depot} · ${d}`],[],['Route','SA / DA','Target','By SA','By MIO','Total collected','Achievement %'],...rows.map(x=>[x.r,x.sa,x.t,Math.round(x.s),Math.round(x.m),Math.round(x.a),x.t?+pct(x.a,x.t).toFixed(1):''])]),'Results');XLSX.writeFile(w,`Collection_Target_${(S.cfg.depot||'').replace(/\W+/g,'_')}_${d}.xlsx`)}}
 
 /* ---------- summary placed in every backup, for the head-office consolidation (DIP) ---------- */
 async function ctSummaryForBackup(){try{await ctLoad();const t2=await ctRouteMaster();const H=ctHistory(t2).slice(-60);
   return {v:1,depot:S.cfg.depot,generatedAt:new Date().toISOString(),days:H.map(d=>({date:d.date,collectionUploaded:d.has,target:Math.round(d.tgt),achieved:Math.round(d.ach),bySA:Math.round(d.saC),
-    routes:Object.entries(d.routes).map(([r,x])=>({route:r,sa:x.saName||'',target:x.target,achieved:Math.round(x.ach),bySA:Math.round(x.sa),byMIO:Math.round(x.mio),outstanding:x.out||0}))}))}}catch(e){return null}}
+    routes:Object.entries(d.routes).map(([r,x])=>({route:r,sa:x.saName||'',target:x.target,achieved:Math.round(x.ach),bySA:Math.round(x.sa),byMIO:Math.round(x.mio),outstanding:x.out||0,terr:(S.ctTargets[d.date]&&S.ctTargets[d.date].routes[r]&&S.ctTargets[d.date].routes[r].terrT)||null}))}))}}catch(e){return null}}
 
 /* ---------- test history ---------- */
 
@@ -2650,8 +2656,8 @@ async function ctSaveT(routes,rep,share){const prev=S.ctTargets[CT.date]||{};S.c
   toast(`Target saved for ${fmtDate(CT.date)} · ${tk(sum(Object.values(routes),x=>x.target))}`)}
 /* ---------- share with the central distribution team (head-office Drive → read by DIP) ---------- */
 async function ctPush(date,kind){const T=S.ctTargets[date];if(!T)return {ok:false,error:'No target'};
-  let routes;if(kind==='target')routes=Object.entries(T.routes).map(([r,x])=>({route:r,sa:x.sa||'',target:x.target,out:x.out||0,over:x.over||0,chem:x.chem||0,inv:x.inv||0}));
-  else{const t2=await ctRouteMaster();const A=ctAchieved(t2,date);routes=Object.entries(A).map(([r,a])=>({route:r,sa:a.da||((T.routes[r]||{}).sa)||'',ach:Math.round(a.total),sa_c:Math.round(a.sa),mio_c:Math.round(a.mio)}))}
+  let routes;if(kind==='target')routes=Object.entries(T.routes).map(([r,x])=>({route:r,sa:x.sa||'',target:x.target,out:x.out||0,over:x.over||0,chem:x.chem||0,inv:x.inv||0,terr:Object.entries(x.terrT||{}).map(([c,y])=>c+':'+y.target).join(';'),terrs:Object.entries(x.terrT||{}).map(([c,y])=>({code:c,mio:y.mio||'',target:y.target,out:y.out||0,over:y.over||0,chem:y.chem||0,inv:y.inv||0}))}));
+  else{const t2=await ctRouteMaster();const A=ctAchieved(t2,date);const CD=S.ctColl[date]||{};routes=Object.entries(A).map(([r,a])=>({route:r,sa:a.da||((T.routes[r]||{}).sa)||'',ach:Math.round(a.total),sa_c:Math.round(a.sa),mio_c:Math.round(a.mio),terrs:Object.entries(CD).filter(([k,c])=>ctRouteOf(t2,k,c.route)===r).map(([k,c])=>({code:k,ach:Math.round(+c.total||0),sa_c:Math.round(+c.sa||0),mio_c:Math.round(+c.mio||0)}))}))}
   const payload={depot:S.cfg.depot,date,kind,routes,total:kind==='target'?sum(routes,x=>x.target):sum(routes,x=>x.ach),savedAt:new Date(T.at).toISOString()};
   let res;try{if(!gdReady())throw new Error('Head-office link is not set in this file');const j=await gdApi('ct',{kind,date,payload});if(!j.rows&&j.rows!==0)throw new Error('Central script needs the v3 update');res={ok:true,at:Date.now(),rows:j.rows,sheet:j.sheet}}
   catch(e){res={ok:false,at:Date.now(),error:/Unknown action/.test(e.message)?'Central script needs the v3 update':e.message}}
