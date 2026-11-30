@@ -3942,10 +3942,7 @@ function mcInsight(id,v,K,mon){const g=k=>n0(v[k]),has=k=>v[k]!==''&&v[k]!=null,
     has('sales')?['Daily sales',tk(g('sales')/days),'',days+' days']:null,
     X.rejPct!=null&&has('rej')?['Rejection rate',X.rejPct.toFixed(1)+'%',X.rejPct>2?'bad':'good','of net sales']:null,
     X.retPct!=null&&has('ret')?['Return rate',X.retPct.toFixed(1)+'%',X.retPct>2?'bad':'good','of net sales']:null,chg('sales','Sales vs last month'),chg('inv','Invoices vs last month')];
-  if(id==='move')I=[has('tin')&&g('sales')?['Received ÷ sales',(g('tin')/g('sales')*100).toFixed(0)+'%',g('tin')/g('sales')>1.15?'bad':'','above 100% builds stock']:null,
-    has('tout')&&g('tin')?['Transfer out',(g('tout')/g('tin')*100).toFixed(1)+'%','','of stock received']:null,
-    ['Net stock movement',fmt(g('tin')-g('sales')+g('ret')+g('rej')-g('tout')+g('transit')),'','in − out'],
-    X.stockDiff!=null?['Stock difference',fmt(X.stockDiff),X.stockDiff?'bad':'good',X.stockDiff?'count ≠ calculated — add a reason':'count matches the books']:null];
+  if(id==='move')return '';
   if(id==='cash')I=[has('coll')&&g('sales')?['Collection ÷ sales',(g('coll')/g('sales')*100).toFixed(0)+'%',g('coll')/g('sales')<0.9?'bad':'good','of net sales']:null,
     X.depPct!=null&&has('dep')?['Deposit rate',X.depPct.toFixed(1)+'%',X.depPct<98?'bad':'good',has('dep')&&X.undep>0?tk(X.undep)+' not deposited':'all deposited']:null,
     has('coll')?['Daily collection',tk(g('coll')/days),'','average']:null,chg('coll','Collection vs last month')];
