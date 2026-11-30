@@ -38,6 +38,12 @@ document.addEventListener('DOMContentLoaded',()=>{const b=document.createElement
 .mcgrid table{min-width:860px}.mcgrid.mcflat table{min-width:640px}
 @media(max-width:1100px){.mcclose{grid-template-columns:1fr}.mcside{position:static}.mcrep{grid-template-columns:1fr}.mclocks{grid-template-columns:repeat(2,minmax(0,1fr))}.mcsteps.mct4{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:640px){.mcsubmit{position:static}#mcWrap .ctpage{padding:10px}.mcks{grid-template-columns:repeat(2,1fr)}.mcsteps,.mcsteps.mct4{grid-template-columns:1fr 1fr}.mcshead .mcst{font-size:17px}.mclocks{grid-template-columns:1fr 1fr}.mcbarw{grid-template-columns:1fr 1fr}}
+
+.mc4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.mc4c{display:flex;flex-direction:column;gap:14px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;cursor:pointer;font:inherit;color:inherit;transition:box-shadow .15s,transform .15s}
+.mc4c:hover{box-shadow:0 10px 28px #0f5d6e22;transform:translateY(-2px);border-color:#9fc9d1}.mc4c.done{border-color:#bfe3cf}.mc4c.part{border-color:#f3d9a8}
+.mc4h{display:flex;align-items:center;gap:12px}.mc4i{width:46px;height:46px;border-radius:14px;background:#e3f3f6;display:grid;place-items:center;font-size:24px;flex:none}.mc4h small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink3);font-weight:700}.mc4h b{font-size:17px}.mc4h em{margin-left:auto;text-align:right}
+.mc4ins{display:flex;gap:10px;background:#f6fafb;border-radius:12px;padding:10px 12px}.mc4ins>span{font-size:18px}.mc4ins b{display:block;font-size:14px}.mc4ins small{font-size:12.5px;color:var(--ink3)}.mc4go{font-size:12.5px;font-weight:600;color:#0f5d6e;margin-top:auto}
+@media(max-width:700px){.mc4{grid-template-columns:1fr}}
 </style><title>Depot Management (Demo)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>/* app font: chosen per PC in the hidden head-office menu (Ctrl+Shift+H) */
@@ -3667,10 +3673,10 @@ async function mcOpen(page){if(page)MC.page=page;['dmHome','rwWrap','ctWrap','tc
   document.title='Month Closing · Depot Management';$('mcWrap').innerHTML='<div class="hint" style="padding:60px;text-align:center">Loading…</div>';await mcLoad();mcRender()}
 function mcRender(){const W=$('mcWrap');const dr=MC.data.counts.filter(c=>c.status==='draft').length;
   W.innerHTML=`<div class="ctbar mcbar"><button id="mcHome">⌂ <span>Depot Management</span></button><b>📦 Month Closing &amp; Inventory · ${esc(S.cfg.depot||'')}</b><span></span></div>
-    <div class="cttabs">${[['sum','📊 Summary'],['count',`📦 Inventory counting${dr?` <em>${dr}</em>`:''}`],['close','🧮 Month closing'],['tour','🗺️ Tour plan &amp; billing'],['set','⚙ Settings']].map(([k,l])=>`<button data-mcp="${k}" class="${MC.page===k?'on':''}">${l}</button>`).join('')}</div>
+    <div class="cttabs">${[['sum','📊 Summary'],['count',`📦 Inventory counting${dr?` <em>${dr}</em>`:''}`],['close','🧮 Month closing'],['tour','🗺️ Market visits'],['set','⚙ Settings']].map(([k,l])=>`<button data-mcp="${k}" class="${MC.page===k?'on':''}">${l}</button>`).join('')}</div>
     <div class="ctpage" id="mcPage"></div>`;
   $('mcHome').onclick=()=>{$('mcWrap').hidden=true;dmShow()};
-  W.querySelectorAll('[data-mcp]').forEach(b=>b.onclick=()=>{MC.page=b.dataset.mcp;if(MC.page==='count'){MC.cur=null;MC.pick=null}mcRender()});
+  W.querySelectorAll('[data-mcp]').forEach(b=>b.onclick=()=>{MC.page=b.dataset.mcp;if(MC.page==='count'){MC.cur=null;MC.pick=null}if(MC.page==='tour')MC.tsec=null;mcRender()});
   Promise.resolve(({sum:mcSummaryPage,count:mcCount,close:mcClose,tour:mcTour,set:mcSettings})[MC.page]()).catch(e=>{$('mcPage').innerHTML=`<div class="ctnote" style="background:#fdecea;color:#8a1c25">${esc(e.message)}</div>`;console.error(e)})}
 const mcMonSel=(id,cur,list)=>`<select id="${id}">${list.map(m=>`<option value="${m}" ${m===cur?'selected':''}>${ymLabel(m)}</option>`).join('')}</select>`;
 const mcMonths=(back,fwd)=>{const a=[];for(let k=fwd;k>=-back;k--)a.push(ymAdd(ymNow(),k));return a};
@@ -3931,7 +3937,7 @@ async function mcClosePrint(mon){const cl=MC.data.closings[mon]||{mon,v:{},notes
 /* ================= 3. TOUR PLAN & BILLING — 4 parts ================= */
 const MC_TS=[['plan','🗓️','Tour plan','Plan next month’s visits'],['report','📝','Visit report','What happened on each visit'],['bill','🧾','Bill','Claim the actual cost'],['ana','📊','Report','KPIs and analysis']];
 async function mcTour(){const P=$('mcPage'),mon=MC.tmon,s=MC.data.set;const T=MC.data.tours[mon]||{mon,visits:[],risk:[],newc:[]};MC.data.tours[mon]=T;T.risk=T.risk||[];T.newc=T.newc||[];
-  if(!T.plan)T.plan={status:T.status||'draft'};T.report=T.report||{status:'draft'};T.bill=T.bill||{status:'draft'};if(!MC.tsec)MC.tsec='plan';const sec=MC.tsec;
+  if(!T.plan)T.plan={status:T.status||'draft'};T.report=T.report||{status:'draft'};T.bill=T.bill||{status:'draft'};const sec=MC.tsec;
   const dayN=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short'}):'';const days=new Date(+mon.slice(0,4),+mon.slice(5,7),0).getDate();
   const S2=mcTourSum(mon);const st=k=>T[k].status;
   const save=(stage)=>{T.at=new Date().toISOString();if(stage&&T[stage].status!=='draft')T[stage].status='draft';clearTimeout(MC.st);MC.st=setTimeout(mcSave,400)};
@@ -3941,6 +3947,16 @@ async function mcTour(){const P=$('mcPage'),mon=MC.tmon,s=MC.data.set;const T=MC
   const doneV=sorted().filter(([x])=>x.done==='Yes');
   const kpi=(l,val,sub,cls)=>`<div class="mck ${cls||''}"><span>${esc(l)}</span><b>${val}</b><small>${sub||'&nbsp;'}</small></div>`;
   const stepCls=k=>st(k)==='shared'?'done':(k==='plan'?T.visits.length:k==='report'?T.visits.some(x=>x.done):doneV.length)?'part':'todo';
+  if(!sec){const D=doneV,estD=sum(D,([x])=>n0(x.pd)+n0(x.tr)+n0(x.ht)),pct=S2.visits?Math.round(S2.done/S2.visits*100):0,nx=ymLabel(mon);
+    const ins={plan:T.visits.length?[`${S2.visits} visits · ${S2.hq} HQ · ${S2.exhq} Ex-HQ · ${S2.os} OS`,`Estimated ${tk(S2.est)} · ${fmt(S2.parties)} target parties`]:['No visits planned yet',`Plan the market visits for ${nx}`],
+      report:T.visits.length?[`${S2.done} of ${S2.visits} visits done (${pct}%)${S2.missed?' · '+S2.missed+' missed':''}`,`${fmt(S2.visited)} parties visited · ${tk(S2.coll)} collected`]:['Nothing to report yet','Make the tour plan first'],
+      bill:D.length?[`Claim ${tk(S2.act)} for ${D.length} visit${D.length>1?'s':''}`,S2.act?mcVarTxt(S2.act,estD):'Enter the actual cost of each visit']:['No visits done yet','Mark visits as done in the visit report'],
+      ana:[S2.visits?`${pct}% plan adherence`:'No data yet',S2.done&&S2.act?`${fmt(Math.round(S2.act/S2.done))} per visit · ${S2.visited?fmt(Math.round(S2.act/S2.visited))+' per party':''}`:'KPIs, cost and 6-month trend']};
+    const badge=k=>k==='ana'?'':st(k)==='shared'?'<em class="mcpl ok">✓ Shared with HQ</em>':stepCls(k)==='part'?'<em class="mcpl" style="color:#8a5300">In progress · not submitted</em>':'<em class="mcpl">Not started</em>';
+    P.innerHTML=`<div class="mcshead"><div><div class="mcst">Market visits · ${nx}</div><div class="muted" style="font-size:13px">${esc(s.dic||'DIC')} · ${esc(S.cfg.depot||'')} · choose what you want to do</div></div><span style="flex:1"></span>${mcMonSel('mcTMon',mon,mcMonths(6,2))}</div>
+      <div class="mc4">${MC_TS.map(([k,ic,l,sub],i)=>`<button class="mc4c ${k==='ana'?'':stepCls(k)}" data-ts="${k}"><div class="mc4h"><span class="mc4i">${ic}</span><div><small>${k==='ana'?'Analysis':'Step '+(i+1)}</small><b>${k==='plan'?'Submit tour plan':k==='report'?'Submit visit report':k==='bill'?'Submit bill':'Report'}</b></div>${badge(k)}</div>
+        <div class="mc4ins"><span>💡</span><div><b>${esc(ins[k][0])}</b><small>${esc(ins[k][1])}</small></div></div><div class="mc4go">${esc(sub)} →</div></button>`).join('')}</div>`;
+    $('mcTMon').onchange=e=>{MC.tmon=e.target.value;mcTour()};P.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>{MC.tsec=b.dataset.ts;mcTour()});return}
   let body='';
   if(sec==='plan')body=`<div class="mccard"><div class="mcch2"><span>👤</span><b>DIC</b></div><div class="mcfg"><div class="mcf"><label>DIC name</label><input data-h="dic" value="${esc(s.dic)}"></div><div class="mcf"><label>E.Code</label><input data-h="ecode" value="${esc(s.ecode)}"></div><div class="mcf"><label>Posting place</label><input data-h="posting" value="${esc(s.posting||S.cfg.depot||'')}"></div></div></div>
     <div class="mccard"><div class="mcch2"><span>🗓️</span><b>Visits for ${ymLabel(mon)}</b><button class="btn ghost sm" id="tAdd">+ Add visit</button></div>
@@ -3965,11 +3981,11 @@ async function mcTour(){const P=$('mcPage'),mon=MC.tmon,s=MC.data.set;const T=MC
     ${doneV.length?`<tfoot><tr><td colspan="2"><b>${doneV.length} visits</b></td><td class="r"><b>${fmt(sum(doneV,([x])=>n0(x.pd)+n0(x.tr)+n0(x.ht)))}</b></td><td colspan="4"></td><td class="r"><b>${fmt(S2.act)}</b></td><td class="r">${mcVar(S2.act,sum(doneV,([x])=>n0(x.pd)+n0(x.tr)+n0(x.ht)))}</td></tr></tfoot>`:''}</table></div></div>
     <div class="mcsubmit">${mcStat(st('bill'))}<span style="flex:1"></span><button class="btn ghost" data-prt="bill">🖨 Print bill</button><button class="btn primary" data-share="bill">📤 Submit bill to HQ</button></div>`;
   else body=mcTourAna(mon,T,S2);
-  P.innerHTML=`<div class="mcshead"><div><div class="mcst">Tour plan &amp; billing · ${ymLabel(mon)}</div><div class="muted" style="font-size:13px">${esc(s.dic||'DIC')} · ${esc(S.cfg.depot||'')}</div></div><span style="flex:1"></span>${mcMonSel('mcTMon',mon,mcMonths(6,2))}<button class="btn ghost" id="tXls">⬇ Excel</button></div>
+  P.innerHTML=`<div class="mcshead"><button class="btn ghost" id="tBack">← All</button><div><div class="mcst">${({plan:"Tour plan",report:"Visit report",bill:"Bill",ana:"Report"})[sec]} · ${ymLabel(mon)}</div><div class="muted" style="font-size:13px">${esc(s.dic||'DIC')} · ${esc(S.cfg.depot||'')}</div></div><span style="flex:1"></span>${mcMonSel('mcTMon',mon,mcMonths(6,2))}<button class="btn ghost" id="tXls">⬇ Excel</button></div>
     <div class="mcsteps mct4">${MC_TS.map(([k,ic,l,sub],i)=>`<button class="mcstep ${k==='ana'?'':stepCls(k)} ${sec===k?'cur':''}" data-ts="${k}"><i>${k!=='ana'&&st(k)==='shared'?'✓':ic}</i><div><b>${l}</b><small>${k==='ana'?sub:st(k)==='shared'?'Shared with HQ'+(T[k].at?' · '+fmtDate(T[k].at.slice(0,10)):''):sub}</small></div></button>`).join('')}</div>
     <div class="mcks">${kpi('Visits planned',S2.visits,`${S2.hq} HQ · ${S2.exhq} Ex-HQ · ${S2.os} OS`)}${kpi('Visits done',`${S2.done}<small style="font-size:13px;color:var(--ink3)"> / ${S2.visits}</small>`,S2.visits?Math.round(S2.done/S2.visits*100)+'% of plan':'',S2.missed?'bad':'')}${kpi('Parties visited',fmt(S2.visited),`target ${fmt(S2.parties)}`)}${kpi('Collected on visits',tk(S2.coll),'')}${kpi('Estimated cost',tk(S2.est),'')}${kpi('Claimed',tk(S2.act),S2.act?mcVarTxt(S2.act,sum(doneV,([x])=>n0(x.pd)+n0(x.tr)+n0(x.ht))):'',S2.act>sum(doneV,([x])=>n0(x.pd)+n0(x.tr)+n0(x.ht))?'bad':'')}</div>
     ${body}`;
-  $('mcTMon').onchange=e=>{MC.tmon=e.target.value;mcTour()};P.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>{MC.tsec=b.dataset.ts;mcTour()});
+  $('mcTMon').onchange=e=>{MC.tmon=e.target.value;mcTour()};P.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>{MC.tsec=b.dataset.ts;mcTour()});$('tBack').onclick=()=>{MC.tsec=null;mcTour()};
   P.querySelectorAll('[data-h]').forEach(el=>el.oninput=()=>{s[el.dataset.h]=el.value;clearTimeout(MC.st);MC.st=setTimeout(mcSave,400)});
   const num=new Set(['km','mk','tg','dur','pd','tr','ht','pv','vc','vo','apd','atr','aht','aot','due','tk','got']);const stageOf={v:sec==='plan'?'plan':sec==='bill'?'bill':'report',r:sec==='plan'?'plan':'report',c:'report'};
   const bind=(attr,arr)=>P.querySelectorAll(`[data-${attr}]`).forEach(el=>{const ev=el.tagName==='SELECT'||el.type==='date'?'onchange':'oninput';el[ev]=()=>{const k=el.dataset[attr],i=+el.dataset.i;let val=el.value;if(num.has(k)){const x=val.replace(/[^\d]/g,'');if(x!==val)el.value=x;val=x===''?'':+x}arr()[i][k]=val;save(stageOf[attr]);
