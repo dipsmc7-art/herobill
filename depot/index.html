@@ -3167,7 +3167,10 @@ function lgAnimBind(){AN_PREV.forEach(s=>s());AN_PREV=[];
 
 /* ---------- What's new (smart): only updates this PC hasn't seen, one feature per step, "Show me" takes you there.
    For every release add a NEW entry at the TOP of DM_WN. Item: [icon, title, text, action, flag]; action = cs|plan|mi|inv|rw|ct|tc|''; flag 'mi' = only when MI is on. ---------- */
-const DM_WN=[{v:'2026-11-30',d:'30 Nov 2026',items:[
+const DM_WN=[{v:'2026-11-30b',d:'30 Nov 2026',items:[
+  ['🗺️','Market visits is live','Plan the month’s visits, tick the customers you visited, record targeted customers and new-customer checks, keep a fare chart, then submit the bill with the visit report to head office.','inv'],
+  ['📋','Material master','Settings now shows Material ID, Description and TP with search and Excel download.','inv']]},
+  {v:'2026-11-30',d:'30 Nov 2026',items:[
   ['📦','Inventory Counting is live','Upload the stock report — batch-wise, or the total SKU-wise Monthly Inventory Report — then run a monthly, weekly (full or partial) or daily count. Print the count sheet, enter what you find, give a reason for every short or excess and share the result with head office.','inv'],
   ['🧮','Month Closing is live','Close the month step by step: stock comes from the monthly count, then sales, sales proceeds & bank and petty cash, each with its own analysis. Review, print and submit to head office.','inv'],
   ['📋','Material master from head office','Product prices (TP) load automatically from head office — nothing to upload.','inv']]},
@@ -3722,7 +3725,7 @@ async function miCardStat(){const el=$('dmMiSt');if(!el)return;const d=await miL
 /* =============== MONTH CLOSING & INVENTORY COUNTING =============== */
 const MC_LIVE=true;    /* production shows "coming soon" until this is true; the demo always shows the tool */
 const mcOn=()=>MC_LIVE||typeof DEMO_TOKEN!=='undefined';
-const MC_TOUR_LIVE=false;   /* market visits: demo only until this is true */
+const MC_TOUR_LIVE=true;    /* market visits: demo only until this is true */
 const MCT=()=>MC_TOUR_LIVE||typeof DEMO_TOKEN!=='undefined';
 const MC={page:'sum',cur:null,view:'edit',q:'',flt:'all',pick:null,stk:null,mon:'',tmon:''};
 const MC_TYPES={

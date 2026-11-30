@@ -3724,7 +3724,7 @@ async function miCardStat(){const el=$('dmMiSt');if(!el)return;const d=await miL
 /* =============== MONTH CLOSING & INVENTORY COUNTING =============== */
 const MC_LIVE=true;    /* production shows "coming soon" until this is true; the demo always shows the tool */
 const mcOn=()=>MC_LIVE||typeof DEMO_TOKEN!=='undefined';
-const MC_TOUR_LIVE=false;   /* market visits: demo only until this is true */
+const MC_TOUR_LIVE=true;    /* market visits: demo only until this is true */
 const MCT=()=>MC_TOUR_LIVE||typeof DEMO_TOKEN!=='undefined';
 const MC={page:'sum',cur:null,view:'edit',q:'',flt:'all',pick:null,stk:null,mon:'',tmon:''};
 const MC_TYPES={
