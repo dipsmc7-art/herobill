@@ -126,7 +126,12 @@ function collOn(d0){const rows=(H.D.coll&&H.D.coll.days)||[],months=(H.D.coll&&H
   const L=Object.keys(by).sort().map(dep=>{const B=by[dep],day=B[d0];let mtd=0,lm=0;for(const [d,v] of Object.entries(B)){if(d>=mS&&d<=d0)mtd+=v.total;if(d>=lmS&&d<=lmE)lm+=v.total}const t=tgt[dep]||0,pr=t?mtd/t*100:null;
     return {dep,day,t,mtd,lm,pr,gap:pr!=null?pr-tg:null,st:pr==null?'No target':pr>=tg?'On track':pr>=tg-10?'Slightly behind':'Behind'}});
   return {L,tg,mS,mE,T:{day:sum(L,x=>x.day?x.day.total:0),sa:sum(L,x=>x.day?x.day.sa:0),t:sum(L,x=>x.t),mtd:sum(L,x=>x.mtd),lm:sum(L,x=>x.lm)},sent:L.filter(x=>x.day).length}}
-function repData(d){const C=collOn(d);const S=ctShares().filter(x=>x.date===d);const all=[...new Set([...C.L.map(x=>x.dep),...ctShares().map(x=>x.dep)])].sort();const miss=all.filter(x=>!S.some(s=>s.dep===x));const M=miReports().filter(x=>x.at.slice(0,10)===d);return {d,C,S,miss,M}}
+/* the real depots: only names seen in what depots actually send (targets, collection, month closing) — never old backup/test rows. Names are matched loosely (Rajshahi = Rajshahi_Distribution_Center). */
+const dkey=s=>String(s||'').toLowerCase().replace(/distribution[\s_]*cent(er|re)/g,'').replace(/[^a-z0-9]/g,'');
+function depotUniverse(){const m=new Map();const add=n=>{if(!n)return;const k=dkey(n);if(!k)return;const o=m.get(k);if(!o||String(n).length>o.length)m.set(k,String(n))};
+  ((H.D.ct&&H.D.ct.rows)||[]).forEach(r=>add(r.Depot));((H.D.coll&&H.D.coll.days)||[]).forEach(r=>add(r.Depot));((H.D.mc&&H.D.mc.rows)||[]).forEach(r=>add(r.depot));return [...m.values()].sort()}
+const missingOf=have=>{const k=new Set(have.map(dkey));return depotUniverse().filter(d=>!k.has(dkey(d)))};
+function repData(d){const C=collOn(d);const S=ctShares().filter(x=>x.date===d);const miss=missingOf(S.map(s=>s.dep));const M=miReports().filter(x=>x.at.slice(0,10)===d);return {d,C,S,miss,M}}
 function repHtml(R){const {C,S,miss,M}=R,T=C.T,prT=T.t?T.mtd/T.t*100:null,ts=sum(S,x=>x.t),ta=sum(S,x=>x.a);const st=s=>`<span class="pill ${s==='On track'?'ok':s==='Behind'?'bad':'mid'}">${s}</span>`;
   return `<div class="rp"><h2 style="margin:0 0 2px">Daily depot report · ${dD(R.d)}</h2><div class="muted" style="font-size:12px">Made automatically from what depots sent · ${new Date().toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div>
   <h3>1. Collection</h3><p style="margin:0 0 8px;font-size:13px">National collection on ${dD(R.d)}: <b>৳ ${fmt(T.day)}</b> (${T.day?(T.sa/T.day*100).toFixed(0):0}% by SA) from ${C.sent} depots. Month to date <b>৳ ${fmt(T.mtd)}</b> against a target of ৳ ${fmt(T.t)} = <b>${prT!=null?prT.toFixed(1)+'%':'—'}</b>, with time gone ${C.tg.toFixed(1)}%. Same period last month: ৳ ${fmt(T.lm)}${T.lm?` (${T.mtd>=T.lm?'▲':'▼'} ${Math.abs((T.mtd-T.lm)/T.lm*100).toFixed(1)}%)`:''}.</p>
@@ -209,9 +214,9 @@ function vColl(){const C=H.D.coll||{};const rows=C.days||[],months=C.months||[];
 function vCt(){const C=H.D.ct||{};const R=(C.rows||[]).map(r=>({...r,date:String(r.Date).slice(0,10)}));
   if(!R.length){$('pg').innerHTML=errCard(C)+'<div class="card empty">No collection targets shared yet.</div>';return}
   const dates=[...new Set(R.map(r=>r.date))].sort().reverse();H.ctd=H.ctd&&dates.includes(H.ctd)?H.ctd:dates[0];const day=R.filter(r=>r.date===H.ctd);
-  const all=[...new Set([...(H.D.st&&H.D.st.rows||[]).map(r=>r.Depot||r.depot),...R.map(r=>r.Depot)].filter(Boolean))].sort();
+  
   const by={};for(const r of day){const o=by[r.Depot]=by[r.Depot]||{dep:r.Depot,t:0,a:0,o:0,sas:new Set(),n:0,res:false};o.t+=+r.Target||0;o.a+=+r.Achieved||0;o.o+=+r.Outstanding||0;if(r['SA / DA'])o.sas.add(r['SA / DA']);o.n++;if(r['Result updated'])o.res=true}
-  let L=Object.values(by).map(o=>({...o,sa:o.sas.size,avg:o.sas.size?o.t/o.sas.size:0,p:o.t?o.a/o.t*100:null}));L=srt(L,'ct',{k:'t',d:-1});const miss=all.filter(d=>!by[d]);
+  let L=Object.values(by).map(o=>({...o,sa:o.sas.size,avg:o.sas.size?o.t/o.sas.size:0,p:o.t?o.a/o.t*100:null}));L=srt(L,'ct',{k:'t',d:-1});const miss=missingOf(Object.keys(by));
   const T={t:sum(L,x=>x.t),a:sum(L,x=>x.a),sa:sum(L,x=>x.sa)};const K=v=>v>=1e5?(v/1e5).toFixed(v>=1e6?1:2).replace(/\.0+$/,'')+' Lac':Math.round(v/1e3)+'K';
   const msg=`*Collection Target (${dD(H.ctd)})*\n`+L.map((x,i)=>`${i+1}. ${x.dep} - ${K(x.t)} (average ${K(x.avg)} for ${x.sa} SA)`).join('\n')+`\n*Total: ${K(T.t)} · ${T.sa} SA*`+(miss.length?`\n\nNot shared yet (${miss.length}): ${miss.join(', ')}`:'');
   const th=(k,l,c='')=>`<th data-s="${k}" class="${c}">${l}${arrow('ct',k)}</th>`;
@@ -256,7 +261,7 @@ function vMc(){const C=H.D.mc||{};const R=C.rows||[];
   const n=v=>+v||0,pc=(a,b)=>b?a/b*100:null,pf=(v,d=1)=>v==null?'—':v.toFixed(d)+'%';
   const L=cl.filter(r=>String(r.period).slice(0,7)===mon).map(r=>{const s=r.summary||{};return {dep:r.depot,at:r.at,inv:n(s.inv),sales:n(s.sales),rej:n(s.rej),ret:n(s.ret),stock:n(s.stock),dmg:n(s.dmg),coll:n(s.coll),depo:n(s.dep),undep:n(s.undep),pc:n(s.pcBook),sdiff:s.stockDiff,pcdiff:s.pcDiff,notes:s.notes||{}}}).sort((a,b)=>a.dep.localeCompare(b.dep));
   const T={inv:sum(L,x=>x.inv),sales:sum(L,x=>x.sales),rej:sum(L,x=>x.rej),ret:sum(L,x=>x.ret),stock:sum(L,x=>x.stock),dmg:sum(L,x=>x.dmg),coll:sum(L,x=>x.coll),depo:sum(L,x=>x.depo),undep:sum(L,x=>x.undep),pc:sum(L,x=>x.pc)};
-  const allDeps=[...new Set([...R.map(r=>r.depot),...((H.D.st&&H.D.st.rows)||[]).map(r=>r.Depot)])].filter(Boolean).sort();const miss=allDeps.filter(d=>!L.some(x=>x.dep===d));
+  const allDeps=depotUniverse();const miss=missingOf(L.map(x=>x.dep));
   const TP=tr.filter(r=>String(r.period).slice(0,7)===nx).map(r=>({dep:r.depot,id:r.id,dic:(r.summary||{}).dic||'',v:n((r.summary||{}).visits),est:n((r.summary||{}).est),act:n((r.summary||{}).act),hq:n((r.summary||{}).hq),exhq:n((r.summary||{}).exhq),os:n((r.summary||{}).os)})).sort((a,b)=>a.dep.localeCompare(b.dep));
   const lastC=new Map();cn.slice().sort((a,b)=>String(b.period).localeCompare(String(a.period))).forEach(r=>{if(!lastC.has(r.depot))lastC.set(r.depot,r)});const CN=[...lastC.values()].sort((a,b)=>a.depot.localeCompare(b.depot));
   const KF=[['Sales & Stock'],['Number of invoices',T.inv],['Net sales',T.sales],['Invoice rejection',T.rej,pc(T.rej,T.sales),'% of net sales'],['Sales return',T.ret,pc(T.ret,T.sales),'% of net sales'],['Closing stock value',T.stock],['Damaged stock value',T.dmg,pc(T.dmg,T.stock),'% of stock value',2],
