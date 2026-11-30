@@ -65,6 +65,8 @@ document.addEventListener('DOMContentLoaded',()=>{const b=document.createElement
 .mcsteps.mct4{grid-template-columns:repeat(5,1fr)}
 .mcmodes{display:flex;flex-wrap:wrap;gap:4px}.mcmodes button{border:1px solid var(--line2);background:#fff;border-radius:999px;padding:2px 9px;font:inherit;font-size:11.5px;cursor:pointer;color:var(--ink3)}.mcmodes button.on{background:#0f5d6e;border-color:#0f5d6e;color:#fff}
 @media(max-width:1100px){.mcsteps.mct4{grid-template-columns:repeat(3,1fr)}}@media(max-width:640px){.mcsteps.mct4{grid-template-columns:1fr 1fr}}
+
+.mcmst{font-size:13.5px;border-radius:12px;padding:10px 12px;background:#f4f5f8}.mcmst.ok{background:#e9f7ef;color:#0b5b3a}.mcmst.loc{background:#fff4e0;color:#7a4b00}
 </style><title>Depot Management (Demo)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>/* app font: chosen per PC in the hidden head-office menu (Ctrl+Shift+H) */
@@ -4223,15 +4225,21 @@ async function mcSummaryPage(){const P=$('mcPage'),mon=MC.mon,nx=ymAdd(mon,1);co
 /* ================= 5. SETTINGS ================= */
 async function mcSettings(){const P=$('mcPage'),s=MC.data.set;const n=mcMasterN();
   P.innerHTML=`<div class="migrid2"><div class="mibox"><div class="mih">Material master (product code → TP)</div>
-      <p style="margin:0 0 10px;font-size:13px">${n?`<b>${n}</b> products · ${esc(s.masterSrc||'')} ${s.masterAt?'· '+esc(s.masterAt):''}`:'Not loaded yet.'}</p>
-      <p class="hint" style="margin:0 0 10px">Head office uploads it once for all depots. You can also load an Excel/CSV here with the columns <b>Product Code</b> and <b>TP</b>.</p>
-      <button class="btn primary" id="msPull">↻ Get from head office</button> <label class="btn ghost">⬆ Load material master<input type="file" id="msM" accept=".xlsx,.xls,.csv" hidden></label></div>
+      <div class="mcmst ${s.masterSrc==='Head office'?'ok':n?'loc':''}">${n?`${s.masterSrc==='Head office'?'✅ Using the <b>head office</b> list':'⚠ Using a list <b>loaded on this PC</b>'} · <b>${n}</b> products${s.masterAt?' · '+esc(s.masterAt):''}${s.masterSrc&&s.masterSrc!=='Head office'?`<div class="mcps">${esc(s.masterSrc)}</div>`:''}`:'Not loaded yet — it comes from head office automatically.'}</div>
+      <p class="hint" style="margin:10px 0">Head office uploads it once for all depots and it is saved here automatically every time this tool opens. Load a file only if head office asks you to — it needs the columns <b>Product Code</b> and <b>TP</b>.</p>
+      <button class="btn primary" id="msPull">↻ Get from head office</button> <label class="btn ghost">⬆ Load material master<input type="file" id="msM" accept=".xlsx,.xls,.csv" hidden></label><div id="msPrev"></div></div>
     <div class="mibox"><div class="mih">Short / excess reasons</div><textarea id="msR" rows="9" style="width:100%">${esc(s.reasons)}</textarea>
       <div class="field" style="margin-top:10px"><label>Signatures on count reports <span class="hint">(comma separated; empty = default for each type)</span></label><input id="msSC" value="${esc(s.signCount)}"></div>
       <div class="field"><label>Signatures on month closing</label><input id="msSL" value="${esc(s.signClose)}"></div><button class="btn primary" id="msSave">Save settings</button></div></div>`;
   if($('msPull'))$('msPull').onclick=async()=>{if(typeof DEMO_TOKEN!=='undefined'){toast('Demo: the real app gets the material master from head office');return}await mcMasterPull(MC.data,true);mcSettings()};
   $('msSave').onclick=async()=>{s.reasons=$('msR').value.split('\n').map(x=>x.trim()).filter(Boolean).join('\n')||MC_REASONS.join('\n');s.signCount=$('msSC').value.trim();s.signClose=$('msSL').value.trim()||'Prepared by, DIC';await mcSave();toast('✅ Saved')};
-  $('msM').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const m=await mcReadMaster(f);s.master=m;s.masterAt=new Date().toLocaleString('en-GB');s.masterSrc='Loaded on this PC ('+f.name+')';await mcSave();toast(`✅ ${Object.keys(m).length} products loaded`);mcSettings()}catch(x){toast(x.message)}finally{e.target.value=''}}}
+  $('msM').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const m=await mcReadMaster(f);const n=Object.keys(m).length,cur=s.master||{},changed=Object.keys(m).filter(k=>cur[k]!=null&&+cur[k]!==+m[k]).length,fresh=Object.keys(m).filter(k=>cur[k]==null).length;
+    const drafts=MC.data.counts.filter(c=>c.status==='draft').length;
+    $('msPrev').innerHTML=`<div class="mcwarn" style="display:block;margin-top:12px"><b>⚠ Replace the material master on this PC?</b><p style="margin:6px 0 8px">${esc(f.name)} has <b>${n}</b> products${mcMasterN()?` — ${changed} prices differ from the ${esc(s.masterSrc||'current')} list and ${fresh} are new`:''}. ${s.masterSrc==='Head office'?'This PC will stop using the head office list until head office uploads a newer one. ':''}${drafts?`Prices in ${drafts} count${drafts>1?'s':''} in progress will change. `:''}Submitted counts keep their prices.</p>
+      <div class="mcgrid mcflat" style="max-height:180px;margin-bottom:10px"><table style="min-width:0"><thead><tr><th>Product code</th><th class="r">TP in file</th><th class="r">Current TP</th></tr></thead><tbody>${Object.entries(m).slice(0,8).map(([k,v])=>`<tr><td class="mono">${esc(k)}</td><td class="r">${fmt(v)}</td><td class="r ${cur[k]!=null&&+cur[k]!==+v?'mcred':''}">${cur[k]!=null?fmt(cur[k]):'—'}</td></tr>`).join('')}</tbody></table></div>
+      <button class="btn primary" id="msOk">💾 Save this material master</button> <button class="btn ghost" id="msNo">Cancel</button></div>`;
+    $('msNo').onclick=()=>{$('msPrev').innerHTML=''};
+    $('msOk').onclick=async()=>{s.master=m;s.masterAt=new Date().toLocaleString('en-GB');s.masterSrc='Loaded on this PC ('+f.name+')';let k=0;for(const c of MC.data.counts)if(c.status==='draft')for(const l of c.lines){const tp=m[l.code];if(tp!=null&&+tp!==+l.tp){l.tp=+tp;k++}}await mcSave();toast(`✅ ${n} products saved${k?` · ${k} prices updated in counts in progress`:''}`);mcSettings()}}catch(x){toast(x.message)}finally{e.target.value=''}}}
 async function mcReadMaster(file){const sheets=await mcAoa(file);const nk=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
   for(const sh of sheets)for(let i=0;i<Math.min(30,sh.rows.length);i++){const h=sh.rows[i].map(nk);const ci=['productcode','materialcode','code'].map(a=>h.indexOf(a)).find(x=>x>=0);const ti=['tp','tradeprice','tpprice','unittp','price'].map(a=>h.indexOf(a)).find(x=>x>=0);
     if(ci==null||ti==null||ci<0||ti<0)continue;const m={};for(const r of sh.rows.slice(i+1)){const c=String(r[ci]||'').trim();if(c)m[c]=+String(r[ti]).replace(/[^\d.]/g,'')||0}if(Object.keys(m).length)return m}
