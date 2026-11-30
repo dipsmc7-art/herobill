@@ -137,6 +137,20 @@ document.addEventListener('DOMContentLoaded',()=>{const b=document.createElement
 .mcvg2{grid-template-columns:minmax(200px,1fr) 2fr}.mcvg7{grid-template-columns:1.4fr 1.4fr repeat(4,.7fr) .8fr}.mcvg3{grid-template-columns:repeat(3,minmax(120px,220px))}
 .mcvsum{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:12px;padding:10px 14px;background:#eef6f6;border-radius:10px;font-size:14px;color:#33505c}.mcvsum b{color:#13313d}
 @media(max-width:900px){.mcvg2,.mcvg7,.mcvg3{grid-template-columns:1fr 1fr}}
+
+.mcvt td{vertical-align:middle}.mcvrow{cursor:pointer}.mcvrow:hover td{background:#f1f8f8}
+.mcvt .mcvn{width:24px;height:24px;font-size:12px;margin:0}.mcchip.sm{font-size:12px;padding:2px 8px}
+.mcvf{display:flex;flex-direction:column;gap:12px}
+.mcvfs{border:1px solid #e3eaee;border-radius:12px;padding:12px 14px;background:#fbfdfd}
+.mcvft{font-weight:700;color:#13313d;font-size:14px;margin-bottom:10px}
+.mcvfg{display:grid;gap:10px 14px}.mcvfg.c2{grid-template-columns:1fr 1.6fr}.mcvfg.c3{grid-template-columns:1fr 1fr .6fr}.mcvfg.c4{grid-template-columns:repeat(4,1fr)}
+.mcvf .mcf{display:flex;flex-direction:column;gap:4px;min-width:0}.mcvf .mcf label{font-size:12px;color:#5b6b73;font-weight:600}
+.mcvf .mcin{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cfdbe0;border-radius:8px;background:#fff;font-size:14px}
+.mcvf .mcin:focus{outline:none;border-color:#126b73;box-shadow:0 0 0 3px rgba(18,107,115,.12)}
+.mcvftot{font-size:20px;font-weight:800;color:#13313d;padding:6px 0}
+@media(max-width:760px){.mcvfg.c2,.mcvfg.c3,.mcvfg.c4{grid-template-columns:1fr 1fr}}
+
+.mcvt td:last-child{white-space:nowrap}.mcvt td:last-child .btn{margin-left:4px}
 </style><title>Depot Management (Demo)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>/* app font: chosen per PC in the hidden head-office menu (Ctrl+Shift+H) */
@@ -4163,11 +4177,45 @@ function mcTourSum(mon){const T=MC.data.tours[mon];if(!T)return null;const V=T.v
   const st=k=>(T[k]&&T[k].status)||(k==='plan'?T.status:'')||'draft';
   return {visits:V.length,est:e,act:a,done:V.filter(x=>x.done==='Yes').length,missed:V.filter(x=>x.done==='No').length,hq:V.filter(x=>x.wt==='HQ').length,exhq:V.filter(x=>x.wt==='Ex-HQ').length,os:V.filter(x=>x.wt==='OS').length,
     parties:sum(V,x=>n0(x.tg)),visited:sum(V.filter(x=>x.done==='Yes'),x=>x.cl?mcVisitCl(x).on:n0(x.pv)),coll:sum(V,x=>n0(x.vc)),status:st('plan'),plan:st('plan'),report:st('report'),bill:st('bill')}}
+/* add / edit one planned visit in a tidy form */
+function mcVisitForm(T,idx,M,mon,done){const src=idx==null?null:T.visits[idx];const x=src?JSON.parse(JSON.stringify(src)):{date:'',wt:'Ex-HQ',rid:'',terrs:[],start:'',end:'',dur:1,night:'No'};
+  const dayN=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long'}):'';
+  const auto=()=>{const L=mcCustOfTerrs(x.terrs||[]);if(L.length){x.mk=new Set(L.map(c=>c.market).filter(Boolean)).size;x.tg=L.length}};
+  const num=(k,l,ph)=>`<div class="mcf"><label>${l}</label><input data-fx="${k}" inputmode="numeric" class="mcin mcnum" value="${x[k]==null?'':x[k]}" placeholder="${ph||''}"></div>`;
+  const draw=()=>{const r=M.routes.find(r=>r.id===x.rid);const have=x.terrs||[];const left=r?r.terrs.filter(t=>!have.includes(t.code)):[];const est=n0(x.pd)+n0(x.tr)+n0(x.ht);
+    $('ovBody').innerHTML=`<div class="mcvf">
+      <div class="mcvfs"><div class="mcvft">📅 When</div><div class="mcvfg c4">
+        <div class="mcf"><label>Date</label><input type="date" data-fx="date" min="${todayISO()}" value="${esc(x.date||'')}" class="mcin"><small class="mcps">${dayN(x.date)}</small></div>
+        <div class="mcf"><label>Type</label><select data-fx="wt" class="mcin">${MC_WT.map(o=>`<option ${x.wt===o?'selected':''}>${o}</option>`).join('')}</select></div>
+        ${num('dur','Days','1')}
+        <div class="mcf"><label>Night stay</label><select data-fx="night" class="mcin">${['No','Yes'].map(o=>`<option ${x.night===o?'selected':''}>${o}</option>`).join('')}</select></div></div></div>
+      <div class="mcvfs"><div class="mcvft">🗺️ Where</div><div class="mcvfg c2">
+        <div class="mcf"><label>Route (SA)</label><select data-fx="rid" class="mcin"><option value="">Choose route…</option>${M.routes.map(r=>`<option value="${esc(r.id)}" ${x.rid===r.id?'selected':''}>${esc(r.name)}${r.sa?' — '+esc(r.sa):''}</option>`).join('')}</select></div>
+        <div class="mcf"><label>Territories (MIO)</label>${r?`<div class="mcchipsx">${have.map(c=>{const t=r.terrs.find(t=>t.code===c)||{};return `<span class="mcchip">${esc(c)}${t.mio?` <small>${esc(t.mio)}</small>`:''}<button data-tx="${esc(c)}">✕</button></span>`}).join('')}${left.length?`<select data-fx="tadd" class="mcin mctadd"><option value="">${have.length?'+ additional territory':'+ territory'}</option>${left.map(t=>`<option value="${esc(t.code)}">${esc(t.code)}${t.mio?' · '+esc(t.mio):''}</option>`).join('')}</select>`:''}</div>`:'<span class="mcna">choose a route first</span>'}</div></div>
+        <div class="mcvfg c3" style="margin-top:10px"><div class="mcf"><label>Start (place, time)</label><input data-fx="start" class="mcin" value="${esc(x.start||'')}" placeholder="Depot, 8:30"></div><div class="mcf"><label>End (place, time)</label><input data-fx="end" class="mcin" value="${esc(x.end||'')}" placeholder="Depot, 6:00"></div>${num('km','Distance (KM)')}</div></div>
+      <div class="mcvfs"><div class="mcvft">🎯 Plan</div><div class="mcvfg c2">${num('mk','Markets')}${num('tg','Target parties')}</div><small class="mcps">Filled from the customer list when you pick territories — you can change them.</small></div>
+      <div class="mcvfs"><div class="mcvft">💰 Cost estimate</div><div class="mcvfg c4">${num('pd','Per diem (৳)')}<div class="mcf"><label>Transport (৳)</label><input data-fx="tr" inputmode="numeric" class="mcin mcnum" value="${x.tr==null?'':x.tr}">${mcFareHint(x)}</div>${num('ht','Hotel (৳)')}<div class="mcf"><label>Estimated total</label><div class="mcvftot" id="vfT">৳ ${fmt(est)}</div></div></div></div></div>`;
+    const B=$('ovBody');
+    B.querySelectorAll('[data-fx]').forEach(el=>{const k=el.dataset.fx;el[el.tagName==='SELECT'||el.type==='date'?'onchange':'oninput']=()=>{let v=el.value;
+      if(el.classList.contains('mcnum')){const c=v.replace(/[^\d]/g,'');if(c!==v)el.value=c;v=c===''?'':+c}
+      if(k==='rid'){x.rid=v;const r=M.routes.find(r=>r.id===v);x.rname=r?r.name:'';x.sa=r?r.sa:'';x.terrs=r&&r.terrs.length===1?[r.terrs[0].code]:[];auto();draw();return}
+      if(k==='tadd'){if(v){x.terrs=[...(x.terrs||[]),v];auto();draw()}return}
+      if(k==='date'){if(v&&v<todayISO()){toast('Pick today or a later date');el.value=x.date||'';return}x.date=v;draw();return}
+      x[k]=v;if(['pd','tr','ht'].includes(k))$('vfT').textContent='৳ '+fmt(n0(x.pd)+n0(x.tr)+n0(x.ht))}});
+    B.querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>{x.terrs=x.terrs.filter(c=>c!==b.dataset.tx);auto();draw()})};
+  modal(idx==null?'Add a visit':'Edit visit',`<div></div>`,[{l:'Cancel'},{l:idx==null?'Add visit':'Save visit',cls:'primary',fn:()=>{
+    if(!x.date){toast('Choose the date');return false}if(!x.rid){toast('Choose the route');return false}
+    const nm=x.date.slice(0,7);if(idx!=null)T.visits.splice(idx,1);if(nm===mon)T.visits.splice(idx==null?T.visits.length:idx,0,x);else{const D=MC.data.tours[nm]=MC.data.tours[nm]||{mon:nm,visits:[],risk:[],newc:[]};D.visits.push(x);MC.tmon=nm;toast('Visit saved in the '+ymLabel(nm)+' plan')}
+    done();return true}}]);$('ovPanel').classList.add('wide');draw()}
 async function mcTour(){const P=$('mcPage'),mon=MC.tmon,s=MC.data.set;const T=MC.data.tours[mon]||{mon,visits:[],risk:[],newc:[]};MC.data.tours[mon]=T;T.risk=T.risk||[];T.newc=T.newc||[];T.nv=T.nv||{};
   if(!T.plan)T.plan={status:T.status||'draft'};T.report=T.report||{status:'draft'};T.bill=T.bill||{status:'draft'};const sec=MC.tsec;const M=await mcMaster();
   if(typeof DEMO_TOKEN!=='undefined'&&M.routes.length&&Object.values(MC.data.tours).some(TT=>(TT.visits||[]).some(x=>!x.rid))){MC.data.seeded3=1;for(const TT of Object.values(MC.data.tours)){(TT.visits||[]).forEach((x,k)=>{if(!x.rid){const r=M.routes[k%M.routes.length];x.rid=r.id;x.rname=r.name;x.sa=r.sa;x.terrs=r.terrs.slice(0,k%2?1:2).map(t=>t.code)}});
     (TT.risk||[]).forEach(x=>{if(!x.code){const m=String(x.name||'').match(/\((C\d+)\)/);if(m){x.code=m[1];Object.assign(x,mcCustInfo(x.code))}}})}await mcSave()}
   const dayN=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short'}):'';const days=new Date(+mon.slice(0,4),+mon.slice(5,7),0).getDate();
+  /* targeted customers follow the customers ticked in the visit lists; ones added by hand stay */
+  {const tk=new Map();T.visits.forEach(v=>mcVisitCl(v).items.filter(i=>i.on).forEach(i=>tk.set(i.code,i)));const blank=r=>!r.vis&&!r.addr&&!r.shelf&&!r.got&&!r.out&&!r.rem;
+    if(!T.riskV2){T.riskV2=1;T.risk=T.risk.filter(r=>r.src||tk.has(r.code)||!blank(r))}
+    T.risk=T.risk.filter(r=>r.src!=='visit'||tk.has(r.code));for(const [c,i] of tk){const ex=T.risk.find(r=>r.code===c);if(ex){if(!ex.vis)ex.vis='Yes'}else T.risk.push(Object.assign({code:c,name:i.name},mcCustInfo(c),{src:'visit',vis:'Yes'}))}}
   const S2=mcTourSum(mon);const st=k=>T[k].status;const pend=mcPending(T,mon);
   const save=(stage)=>{T.at=new Date().toISOString();if(stage&&T[stage].status!=='draft')T[stage].status='draft';clearTimeout(MC.st);MC.st=setTimeout(mcSave,400)};
   const yn=(v,f,i,attr)=>`<select data-${attr}="${f}" data-i="${i}" class="mcin"><option value=""></option>${['Yes','No'].map(o=>`<option ${v===o?'selected':''}>${o}</option>`).join('')}</select>`;
@@ -4196,14 +4244,11 @@ async function mcTour(){const P=$('mcPage'),mon=MC.tmon,s=MC.data.set;const T=MC
   let body='';
   if(sec==='plan')body=`${mcFlash(pend.filter(p=>p[0]==='plan'),1)}${noMaster}<div class="mccard"><div class="mcch2"><span>👤</span><b>Visitor</b></div><div class="mcfg"><div class="mcf"><label>Name of the visitor</label><input data-h="dic" value="${esc(s.dic)}" placeholder="Full name"></div><div class="mcf"><label>Designation</label><input data-h="desig" value="${esc(s.desig||'')}" placeholder="e.g. DIC"></div></div></div>
     <div class="mccard"><div class="mcch2"><span>🗓️</span><b>Visits for ${ymLabel(mon)}</b><button class="btn ghost sm" id="tAdd">+ Add visit</button></div>
-    <div class="mcvl">${sorted().map(([x,i],n)=>`<div class="mcvc">
-      <div class="mcvh"><span class="mcvn">${n+1}</span><div class="mcf"><label>Date</label><input type="date" data-v="date" data-i="${i}" value="${esc(x.date||'')}" min="${todayISO()}" class="mcin"></div><span class="mcvday">${dayN(x.date)||''}</span>
-        <div class="mcf"><label>Type</label><select data-v="wt" data-i="${i}" class="mcin">${MC_WT.map(o=>`<option ${x.wt===o?'selected':''}>${o}</option>`).join('')}</select></div>
-        <span style="flex:1"></span><div class="mcvest"><span>Estimated cost</span><b id="te${i}">${fmt(n0(x.pd)+n0(x.tr)+n0(x.ht))}</b></div><button class="btn ghost sm" data-del="${i}" title="Remove this visit">✕</button></div>
-      <div class="mcvg mcvg2"><div class="mcf"><label>Route (SA)</label>${routeSel(x,i,'v')}${!x.rid&&x.route?`<div class="mcps">${esc(x.route)}</div>`:''}</div><div class="mcf"><label>Territories (MIO)</label>${terrPick(x,i,'v')}</div></div>
-      <div class="mcvg mcvg7"><div class="mcf"><label>Start (place, time)</label><input data-v="start" data-i="${i}" value="${esc(x.start||'')}" placeholder="Depot, 8:30" class="mcin"></div><div class="mcf"><label>End (place, time)</label><input data-v="end" data-i="${i}" value="${esc(x.end||'')}" placeholder="Depot, 6:00" class="mcin"></div>
-        ${[['km','KM'],['mk','Markets'],['tg','Target parties'],['dur','Days']].map(([k,l])=>`<div class="mcf"><label>${l}</label>${numIn('v',k,i,x[k],'100%')}</div>`).join('')}<div class="mcf"><label>Night stay</label>${yn(x.night,'night',i,'v')}</div></div>
-      <div class="mcvg mcvg3">${[['pd','Per diem (৳)'],['tr','Transport (৳)'],['ht','Hotel (৳)']].map(([k,l])=>`<div class="mcf"><label>${l}</label>${numIn('v',k,i,x[k],'100%')}${k==='tr'?mcFareHint(x):''}</div>`).join('')}</div></div>`).join('')||'<div class="miempty" style="padding:22px">No visits yet — press <b>+ Add visit</b>.</div>'}</div>
+    <div class="mcgrid mcflat"><table class="mcvt"><thead><tr><th style="width:36px">#</th><th>Date</th><th>Type</th><th>Route (SA)</th><th>Territories (MIO)</th><th class="r">KM</th><th class="r">Markets</th><th class="r">Target parties</th><th>Night</th><th class="r">Est. cost (৳)</th><th style="width:96px"></th></tr></thead>
+    <tbody>${sorted().map(([x,i],n)=>`<tr class="mcvrow" data-vedit="${i}"><td><span class="mcvn">${n+1}</span></td><td><b>${x.date?fmtDate(x.date):'<span class="mcred">no date</span>'}</b><div class="mcps">${dayN(x.date)}</div></td><td><span class="mcpl">${esc(x.wt||'')}</span></td>
+      <td><b>${esc(x.rname||x.route||'—')}</b>${x.sa?`<div class="mcps">SA ${esc(x.sa)}</div>`:''}</td><td>${(x.terrs||[]).map(c=>`<span class="mcchip sm">${esc(c)}</span>`).join(' ')||'<span class="mcna">—</span>'}</td>
+      <td class="r num">${x.km||'—'}</td><td class="r num">${x.mk||'—'}</td><td class="r num">${x.tg||'—'}</td><td>${x.night==='Yes'?'Yes':'No'}</td><td class="r num"><b>${fmt(n0(x.pd)+n0(x.tr)+n0(x.ht))}</b></td>
+      <td class="r"><button class="btn ghost sm" data-vedit="${i}">✏ Edit</button><button class="btn ghost sm" data-del="${i}" title="Remove">✕</button></td></tr>`).join('')||'<tr><td colspan="11" class="miempty" style="padding:22px">No visits yet — press <b>+ Add visit</b>.</td></tr>'}</tbody></table></div>
     ${T.visits.length?`<div class="mcvsum"><span><b>${T.visits.length}</b> visit${T.visits.length>1?'s':''}</span><span>${S2.hq} HQ · ${S2.exhq} Ex-HQ · ${S2.os} OS</span><span>Target parties <b>${fmt(S2.parties)}</b></span><span style="flex:1"></span><span>Estimated total <b>৳ ${fmt(S2.est)}</b></span></div>`:''}<div class="mcfoot">Markets and target parties fill in from the customer list when you pick territories — you can change them.</div></div>
     <div class="mcsubmit">${mcStat(st('plan'))}<span style="flex:1"></span><button class="btn ghost" data-prt="plan">🖨 Print tour plan</button><button class="btn primary" data-share="plan">📤 Submit tour plan to HQ</button></div>`;
   else if(sec==='report'){const nvF=MC.nvF||(MC.nvF={from:mcIso(new Date(Date.now()-91*864e5)),to:todayISO(),rid:'',terr:''});
@@ -4254,12 +4299,13 @@ async function mcTour(){const P=$('mcPage'),mon=MC.tmon,s=MC.data.set;const T=MC
     if(attr==='c'&&k==='real'){mcSave();mcTour()}}});
   bind('v',()=>T.visits);bind('r',()=>T.risk);bind('c',()=>T.newc);
   P.querySelectorAll('[data-vx]').forEach(b=>b.onclick=()=>{const x=T.visits[+b.dataset.i];x.terrs=(x.terrs||[]).filter(c=>c!==b.dataset.vx);autoMk(x);save('plan');mcSave();mcTour()});
-  if($('tAdd'))$('tAdd').onclick=()=>{const last=T.visits[T.visits.length-1];T.visits.push({date:'',wt:'Ex-HQ',rid:'',terrs:[],start:'',end:'',dur:1,night:'No'});save('plan');mcTour()};
-  P.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{T.visits.splice(+b.dataset.del,1);save('plan');mcTour()});P.querySelectorAll('[data-rdel]').forEach(b=>b.onclick=()=>{T.risk.splice(+b.dataset.rdel,1);save('report');mcTour()});
+  if($('tAdd'))$('tAdd').onclick=()=>mcVisitForm(T,null,M,mon,()=>{save('plan');mcSave();mcTour()});
+  P.querySelectorAll('[data-vedit]').forEach(el=>el.onclick=e=>{if(e.target.closest('[data-del]'))return;e.stopPropagation();mcVisitForm(T,+el.dataset.vedit,M,mon,()=>{save('plan');mcSave();mcTour()})});
+  P.querySelectorAll('[data-del]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(!confirm('Remove this visit?'))return;T.visits.splice(+b.dataset.del,1);save('plan');mcSave();mcTour()});P.querySelectorAll('[data-rdel]').forEach(b=>b.onclick=()=>{T.risk.splice(+b.dataset.rdel,1);save('report');mcTour()});
   if($('tRiskAdd'))$('tRiskAdd').onclick=()=>{T.risk.push({});save('report');mcTour();setTimeout(()=>{const L=P.querySelectorAll('input[data-r="code"]');if(L.length)L[L.length-1].focus()},50)};
   if($('tNewAdd'))$('tNewAdd').onclick=()=>{T.newc.push({name:' '});save('report');mcTour()};
-  if($('tRiskAuto'))$('tRiskAuto').onclick=()=>{const top=Object.entries(M.dues).filter(([,d])=>d.over>0).sort((a,b)=>b[1].over-a[1].over).slice(0,10).filter(([c])=>!T.risk.some(y=>y.code===c));if(!Object.keys(M.dues).length){toast('Upload the receivable report in Route Wise Receivable first');return}
-    top.forEach(([c])=>T.risk.push(Object.assign({code:c},mcCustInfo(c))));save('report');mcTour();toast(top.length?`Added ${top.length} customers with dues over 44 days`:'No new overdue customers')};
+  if($('tRiskAuto'))$('tRiskAuto').onclick=()=>{const vt=new Set(T.visits.flatMap(v=>v.terrs||[]));const top=Object.entries(M.dues).filter(([c,d])=>d.over>0&&(!vt.size||vt.has(d.terr)||vt.has((mcCustInfo(c)||{}).terr))).sort((a,b)=>b[1].over-a[1].over).slice(0,10).filter(([c])=>!T.risk.some(y=>y.code===c));if(!Object.keys(M.dues).length){toast('Upload the receivable report in Route Wise Receivable first');return}
+    top.forEach(([c])=>T.risk.push(Object.assign({code:c},mcCustInfo(c),{src:'top'})));save('report');mcTour();toast(top.length?`Added ${top.length} overdue customers from this month’s territories`:'No new overdue customers in this month’s territories')};
   P.querySelectorAll('[data-nv]').forEach(b=>b.onclick=()=>{const c=b.dataset.c,v=T.nv[c]=T.nv[c]||{};v.st=v.st===b.dataset.nv?'':b.dataset.nv;v.at=new Date().toISOString();save('report');mcSave();mcTour()});
   P.querySelectorAll('[data-nva]').forEach(el=>el.onchange=()=>{const c=el.dataset.nva;(T.nv[c]=T.nv[c]||{}).addr=el.value;save('report');mcSave()});
   P.querySelectorAll('[data-nvn]').forEach(el=>el.oninput=()=>{const c=el.dataset.nvn;(T.nv[c]=T.nv[c]||{}).note=el.value;save('report')});
