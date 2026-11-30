@@ -151,6 +151,12 @@ document.addEventListener('DOMContentLoaded',()=>{const b=document.createElement
 @media(max-width:760px){.mcvfg.c2,.mcvfg.c3,.mcvfg.c4{grid-template-columns:1fr 1fr}}
 
 .mcvt td:last-child{white-space:nowrap}.mcvt td:last-child .btn{margin-left:4px}
+
+.micase{cursor:pointer}.mcxdel{border:0;background:transparent;color:#9aa8ae;font-size:14px;cursor:pointer;padding:0 2px;line-height:1}.mcxdel:hover{color:#b42318}
+.mchist{border:1px solid #e3eaee;border-radius:12px;background:#fff;margin-bottom:8px;padding:0 14px}
+.mchist summary{cursor:pointer;display:flex;gap:18px;align-items:center;padding:12px 0;font-size:14px;color:#33505c;list-style:none}
+.mchist summary::-webkit-details-marker{display:none}.mchist summary::before{content:'▸';color:#126b73;font-size:13px;transition:transform .15s}
+.mchist[open] summary::before{transform:rotate(90deg)}.mchist summary b{color:#13313d;min-width:130px}.mchist[open]{padding-bottom:12px}
 </style><title>Depot Management (Demo)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>/* app font: chosen per PC in the hidden head-office menu (Ctrl+Shift+H) */
@@ -3895,10 +3901,17 @@ async function mcCount(){const P=$('mcPage');if(MC.cur){const c=MC.data.counts.f
       ${!mcMasterN()?`<div class="ctnote" style="background:#fff4e0;color:#8a5300;margin:8px 0">⚠️ No material master yet — values (TP) ${typeof DEMO_TOKEN!=='undefined'?'use demo prices':'will be 0'}. Head office uploads it once for every depot, or add it in ⚙ Settings.</div>`:''}
       <div class="mctypes">${Object.entries(MC_TYPES).map(([k,v])=>`<button class="mctype" data-ty="${k}" ${stk?'':'disabled'}><span>${v.ic}</span><b>${esc(v.t)}</b><small>${esc(v.s)}</small></button>`).join('')}</div>
       ${stk?'':'<div class="hint" style="margin-top:8px">Upload today’s stock report (the .xls from the system) to start counting.</div>'}</div>
-    <div class="mih" style="margin:4px 2px 10px">Counts</div>
-    ${C.length?`<div class="micases">${C.map(c=>{const X=mcCalc(c);const done=c.lines.filter(l=>l.cnt!=='').length;return `<button class="micase" data-c="${esc(c.id)}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(MC_TYPES[c.type].t)}</b><span class="pill ${c.status==='shared'?'ok':c.status==='submitted'?'mid':'n'}">${c.status==='shared'?'Shared with HQ':c.status==='submitted'?'Submitted':'Draft'}</span></div>
+    ${(()=>{if(!C.length)return '<div class="mih" style="margin:4px 2px 10px">Counts</div><div class="miempty">No counts yet.</div>';
+      const card=c=>{const X=mcCalc(c);const done=c.lines.filter(l=>l.cnt!=='').length;return `<div class="micase" data-c="${esc(c.id)}" role="button" tabindex="0"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(MC_TYPES[c.type].t)}</b><span style="display:flex;gap:6px;align-items:center"><span class="pill ${c.status==='shared'?'ok':c.status==='submitted'?'mid':'n'}">${c.status==='shared'?'Shared with HQ':c.status==='submitted'?'Submitted':'Draft'}</span>${c.status==='draft'?`<button class="mcxdel" data-cdel="${esc(c.id)}" title="Delete this draft">✕</button>`:''}</span></div>
       <div class="muted" style="font-size:12px;margin:3px 0 8px">${esc(c.id)} · ${fmtDate(c.date)} · ${c.lines.length} ${c.mode==='sku'?'products · SKU wise':'batches'}</div><div class="mipb"><i style="width:${c.lines.length?done/c.lines.length*100:0}%"></i></div>
-      <div style="font-size:12.5px;margin-top:6px">${done} of ${c.lines.length} counted${done?` · accuracy <b>${X.acc.toFixed(1)}%</b> · net ${X.net<0?'−':''}${tk(Math.abs(X.net))}`:''}</div></button>`}).join('')}</div>`:'<div class="miempty">No counts yet.</div>'}`;
+      <div style="font-size:12.5px;margin-top:6px">${done} of ${c.lines.length} counted${done?` · accuracy <b>${X.acc.toFixed(1)}%</b> · net ${X.net<0?'−':''}${tk(Math.abs(X.net))}`:''}</div></div>`};
+      const open=C.filter(c=>c.status!=='shared'),done=C.filter(c=>c.status==='shared');const lim=MC.allOpen?open.length:6;
+      const byM=new Map();done.forEach(c=>{const m=c.type==='monthly'&&+c.date.slice(8,10)<=10?ymAdd(c.date.slice(0,7),-1):c.date.slice(0,7);if(!byM.has(m))byM.set(m,[]);byM.get(m).push(c)});
+      return `<div class="mih" style="margin:4px 2px 10px">In progress <span class="muted" style="font-weight:400">· ${open.length}</span></div>
+      ${open.length?`<div class="micases">${open.slice(0,lim).map(card).join('')}</div>${open.length>6?`<button class="btn ghost sm" id="mcAllOpen" style="margin-top:8px">${MC.allOpen?'Show fewer':'Show all '+open.length}</button>`:''}`:'<div class="miempty">Nothing in progress.</div>'}
+      <div class="mih" style="margin:18px 2px 10px">History <span class="muted" style="font-weight:400">· ${done.length} shared with HQ</span></div>
+      ${[...byM].sort((a,b)=>b[0].localeCompare(a[0])).map(([m,L])=>{const acc=L.map(c=>mcCalc(c)).filter(X=>X.done);const av=acc.length?sum(acc,X=>X.acc)/acc.length:null;const net=sum(L,c=>mcCalc(c).net);
+        return `<details class="mchist"><summary><b>${ymLabel(m)}</b><span>${L.length} count${L.length>1?'s':''}</span><span>${av==null?'':'avg accuracy <b>'+av.toFixed(1)+'%</b>'}</span><span class="${net<0?'mcred':''}">net ${net<0?'−':''}${tk(Math.abs(net))}</span></summary><div class="micases" style="margin-top:10px">${L.map(card).join('')}</div></details>`}).join('')||'<div class="miempty">No shared counts yet.</div>'}`})()}`;
   P.querySelectorAll('[data-stk]').forEach(inp=>inp.onchange=async e=>{const mode=inp.dataset.stk;const f=e.target.files[0];if(!f)return;try{const rows=await mcReadStock(f,mode);if(!rows.length)throw new Error('No product rows in this file');
       const deps=[...new Set(rows.map(r=>r.dep))].filter(Boolean);const me=mcNorm(S.cfg.depot);let dep=deps.find(d=>mcNorm(d)===me)||deps.find(d=>me&&(mcNorm(d).includes(me)||me.includes(mcNorm(d))));
       const done=async d=>{const mine=d?rows.filter(r=>r.dep===d):rows;MC.stk={name:f.name,at:new Date().toISOString(),dep:d||S.cfg.depot||'',rows:mine,mode};await setKV('mcStock',MC.stk);toast(`✅ ${mine.length} ${mode==='sku'?'products':'batches'} loaded`);mcCount()};
@@ -3906,7 +3919,10 @@ async function mcCount(){const P=$('mcPage');if(MC.cur){const c=MC.data.counts.f
       modal('Which depot?',`<p>This stock report has ${deps.length} depots${typeof DEMO_TOKEN!=='undefined'?' (demo — pick any)':` and none is named like <b>${esc(S.cfg.depot||'')}</b>`}.</p><select id="mcDepSel" style="width:100%">${deps.map(d=>`<option>${esc(d)}</option>`).join('')}</select>`,
         [{l:'Cancel'},{l:'Use this depot',cls:'primary',fn:async()=>{await done($('mcDepSel').value);return true}}])}catch(x){toast(x.message);console.error(x)}finally{e.target.value=''}});
   P.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{const ty=b.dataset.ty;if(MC_TYPES[ty].all)mcNewCount(ty,null);else{MC.pick={type:ty,sel:new Set(),q:''};mcPick()}});
-  P.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{MC.cur=b.dataset.c;MC.view='edit';MC.q='';MC.flt='all';mcCount()})}
+  P.querySelectorAll('[data-c]').forEach(b=>b.onclick=e=>{if(e.target.closest('[data-cdel]'))return;MC.cur=b.dataset.c;MC.view='edit';MC.q='';MC.flt='all';mcCount()});
+  if($('mcAllOpen'))$('mcAllOpen').onclick=()=>{MC.allOpen=!MC.allOpen;mcCount()};
+  P.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const c=MC.data.counts.find(x=>x.id===b.dataset.cdel);if(!c)return;const n=c.lines.filter(l=>l.cnt!=='').length;
+    if(!confirm(`Delete draft ${c.id}?${n?` ${n} counted line(s) will be lost.`:''}`))return;MC.data.counts=MC.data.counts.filter(x=>x!==c);await mcSave();toast('Draft deleted');mcCount()})}
 function mcProducts(){const m=new Map();for(const r of MC.stk.rows){let o=m.get(r.code);if(!o){o={code:r.code,name:r.name,pack:r.pack,sys:0,val:0,batches:0,near:false};m.set(r.code,o)}const s=mcSys(r);o.sys+=s;o.val+=s*mcTP(r.code);o.batches++;
   if(r.exp&&s>0){const d=(Date.parse(r.exp)-Date.now())/864e5;if(d<90)o.near=true}}return [...m.values()]}
 function mcPick(){const P=$('mcPage'),K=MC.pick,T=MC_TYPES[K.type];const all=mcProducts().sort((a,b)=>b.val-a.val);const q=K.q.toLowerCase();const L=all.filter(p=>!q||(p.code+' '+p.name).toLowerCase().includes(q));
