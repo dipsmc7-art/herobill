@@ -3630,9 +3630,8 @@ const mcNorm=s=>String(s||'').toLowerCase().replace(/distribution\s*cent(er|re)|
 async function mcLoad(){const d=(await getKV('mc'))||{};d.counts=d.counts||[];d.closings=d.closings||{};d.tours=d.tours||{};
   d.set=Object.assign({reasons:MC_REASONS.join('\n'),signCount:'',signClose:'Prepared by, DIC',signTour:'DIC',dic:'',ecode:'',posting:'',master:{},masterAt:'',masterSrc:''},d.set||{});MC.data=d;
   if(!MC.mon)MC.mon=ymAdd(ymNow(),-1);
-  /* head-office material master (one list for every depot) */
-  if(typeof DEMO_TOKEN==='undefined'&&typeof gdReady==='function'&&gdReady()&&(!d.set.masterChk||Date.now()-d.set.masterChk>6*36e5)){
-    try{const j=await gdApi('master_get');if(j&&j.ok&&j.n){d.set.master=j.m;d.set.masterAt=j.at;d.set.masterSrc='Head office'}d.set.masterChk=Date.now();await mcSave()}catch(e){}}
+  /* head-office material master (one list for every depot): checked every time the tool opens (at most every 10 min) */
+  if(typeof DEMO_TOKEN==='undefined'&&(!d.set.masterChk||Date.now()-d.set.masterChk>10*6e4))await mcMasterPull(d,false);
   MC.stk=(await getKV('mcStock'))||null;
   if(typeof DEMO_TOKEN!=='undefined'&&!d.seeded){mcDemoSeed(d);await mcSave()}
   if(!MC.tmon){const cur=d.tours[ymNow()];MC.tmon=cur&&(cur.visits||[]).length&&!(cur.bill&&cur.bill.status==='shared')?ymNow():ymAdd(ymNow(),1)}
@@ -3640,6 +3639,14 @@ async function mcLoad(){const d=(await getKV('mc'))||{};d.counts=d.counts||[];d.
     if(cl&&c&&!d.closings[pm]){const st=Math.round(mcCalc(c).sysV),v=cl.v;d.closings[pm]={mon:pm,status:'shared',notes:{},v:{stock:st-(n0(v.tin)-n0(v.sales)+n0(v.ret)+n0(v.rej)-n0(v.tout)+n0(v.transit))}}}await mcSave()}
   return d}
 const mcSave=()=>setKV('mc',MC.data);
+async function mcMasterPull(d,manual){if(typeof gdReady!=='function'||!gdReady()){if(manual)toast('This PC is not connected to the head office');return}
+  try{const j=await gdApi('master_get');d.set.masterChk=Date.now();
+    if(!j||!j.ok){if(manual)toast(/Unknown action/i.test((j&&j.error)||'')?'Head office needs script v11':((j&&j.error)||'Could not reach head office'));await mcSave();return}
+    if(!j.n){if(manual)toast('Head office has not uploaded a material master yet');await mcSave();return}
+    const isNew=j.at!==d.set.masterAt||d.set.masterSrc!=='Head office';d.set.master=j.m;d.set.masterAt=j.at;d.set.masterSrc='Head office';
+    let n=0;if(isNew)for(const c of d.counts)if(c.status==='draft')for(const l of c.lines){const tp=j.m[l.code];if(tp!=null&&+tp!==+l.tp){l.tp=+tp;n++}}
+    await mcSave();if(isNew||manual)toast(`✅ Material master from head office · ${j.n} products${n?` · ${n} prices updated in counts in progress`:''}`)}catch(e){if(manual)toast(e.message)}}
+
 /* demo only: a finished October so the tool looks real when shown */
 function mcDemoSeed(d){d.seeded=1;const mon=ymAdd(ymNow(),-1),nx=ymNow(),cd=mon+'-30'>todayISO()?todayISO():ymAdd(mon,1)+'-02';
   const P=[['AID02','Actifast 500mg','10x10',3.2],['AMX25','Amoxil 250 Cap','10x10',5.6],['CEF50','Cefixim 200','6x2',28],['DOM10','Domin 10mg','10x10',2.4],['ESO20','Esoral 20','10x6',6.8],['FEX12','Fexo 120','10x5',8.5],['MON10','Monas 10','10x3',16],['NAP50','Napa Extend','10x15',1.9],['OMP20','Omep 20 Cap','10x10',5],['ROS10','Rosuva 10','10x3',22],['SAL40','Salbo Syrup','100ml',48],['ZIN20','Zinc Sulph','10x10',1.6]];
@@ -4057,10 +4064,11 @@ async function mcSettings(){const P=$('mcPage'),s=MC.data.set;const n=mcMasterN(
   P.innerHTML=`<div class="migrid2"><div class="mibox"><div class="mih">Material master (product code → TP)</div>
       <p style="margin:0 0 10px;font-size:13px">${n?`<b>${n}</b> products · ${esc(s.masterSrc||'')} ${s.masterAt?'· '+esc(s.masterAt):''}`:'Not loaded yet.'}</p>
       <p class="hint" style="margin:0 0 10px">Head office uploads it once for all depots. You can also load an Excel/CSV here with the columns <b>Product Code</b> and <b>TP</b>.</p>
-      <label class="btn ghost">⬆ Load material master<input type="file" id="msM" accept=".xlsx,.xls,.csv" hidden></label></div>
+      <button class="btn primary" id="msPull">↻ Get from head office</button> <label class="btn ghost">⬆ Load material master<input type="file" id="msM" accept=".xlsx,.xls,.csv" hidden></label></div>
     <div class="mibox"><div class="mih">Short / excess reasons</div><textarea id="msR" rows="9" style="width:100%">${esc(s.reasons)}</textarea>
       <div class="field" style="margin-top:10px"><label>Signatures on count reports <span class="hint">(comma separated; empty = default for each type)</span></label><input id="msSC" value="${esc(s.signCount)}"></div>
       <div class="field"><label>Signatures on month closing</label><input id="msSL" value="${esc(s.signClose)}"></div><button class="btn primary" id="msSave">Save settings</button></div></div>`;
+  if($('msPull'))$('msPull').onclick=async()=>{if(typeof DEMO_TOKEN!=='undefined'){toast('Demo: the real app gets the material master from head office');return}await mcMasterPull(MC.data,true);mcSettings()};
   $('msSave').onclick=async()=>{s.reasons=$('msR').value.split('\n').map(x=>x.trim()).filter(Boolean).join('\n')||MC_REASONS.join('\n');s.signCount=$('msSC').value.trim();s.signClose=$('msSL').value.trim()||'Prepared by, DIC';await mcSave();toast('✅ Saved')};
   $('msM').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const m=await mcReadMaster(f);s.master=m;s.masterAt=new Date().toLocaleString('en-GB');s.masterSrc='Loaded on this PC ('+f.name+')';await mcSave();toast(`✅ ${Object.keys(m).length} products loaded`);mcSettings()}catch(x){toast(x.message)}finally{e.target.value=''}}}
 async function mcReadMaster(file){const sheets=await mcAoa(file);const nk=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
