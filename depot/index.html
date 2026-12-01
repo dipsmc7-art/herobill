@@ -4021,7 +4021,7 @@ async function mcCountPrint(c){const T=MC_TYPES[c.type],X=mcCalc(c);const L=c.li
 /* stock figures are never typed: they come from the monthly inventory count of the month */
 const MC_CF=[
   ['sales','📈','Sales',[['inv','Number of invoices'],['sales','Net sales (TP)'],['rej','Invoice rejection / delivery return (TP)'],['ret','Sales return (TP)']]],
-  ['cash','🏦','Sales proceeds & bank',[['spOpen','Opening undeposited (from last month)'],['coll','Collection received'],['dep','Deposited to bank'],['depnext','Undeposited cash deposited on','date']]],
+  ['cash','🏦','Sales proceeds & bank',[['spOpen','Opening undeposited (last month)'],['coll','Collection received'],['dep','Deposited to bank'],['depnext','Undeposited cash deposited on','date']]],
   ['pc','👛','Petty cash',[['pcOpen','Opening balance'],['pcIn','Received (credit)'],['pcOut','Spent (debit)'],['pcCash','Physical cash counted']]]];
 const MC_NOTE={sales:'Remarks on sales',move:'Reason for any stock difference',cash:'Reason for undeposited cash',pc:'Reason for any petty cash difference'};
 const mcMonthCount=mon=>MC.data.counts.filter(c=>c.type==='monthly'&&mcInMon(c,mon)).sort((a,b)=>b.date.localeCompare(a.date))[0];
@@ -4047,9 +4047,7 @@ function mcStatement(v,K){const X=mcClCalc(v),f=x=>x===''||x==null?'<span class=
 /* auto-filled inputs: shown locked with their source; typing over one asks first, then is marked "edited by hand" */
 async function mcClAuto(mon,cl){const prev=MC.data.closings[ymAdd(mon,-1)];const pv=prev&&prev.v||{};const pc=pv.pcCash!==''&&pv.pcCash!=null?n0(pv.pcCash):(pv.pcOpen!=null&&pv.pcOpen!==''?mcClCalc(pv).pcBook:null);
   /* collection received is typed by hand (VAT makes the DA upload total differ) */
-  /* sales proceeds not deposited last month are carried in, same as petty cash */
-  const sp=(pv.coll!==''&&pv.coll!=null)||(pv.dep!==''&&pv.dep!=null)?Math.max(0,mcClCalc(pv).undep):null;
-  return {pcOpen:{val:pc,src:ymLabel(ymAdd(mon,-1))+' closing petty cash'},spOpen:{val:sp,src:ymLabel(ymAdd(mon,-1))+' undeposited sales proceeds'}}}
+  return {pcOpen:{val:pc,src:ymLabel(ymAdd(mon,-1))+' closing petty cash'}}}
 function mcStepDone(i,v,K){const has=k=>v[k]!==''&&v[k]!=null;if(i===0)return !!K.count;const F=MC_CF[i-1][3].filter(f=>f[2]!=='date');return F.every(f=>has(f[0]))}
 /* small analysis under each month-closing step; recalculated as the user types */
 function mcInsight(id,v,K,mon){const g=k=>n0(v[k]),has=k=>v[k]!==''&&v[k]!=null,X=mcClCalc(v);const pcl=MC.data.closings[ymAdd(mon,-1)],pv=pcl&&pcl.v||{},ph=k=>pv[k]!==''&&pv[k]!=null;
@@ -4076,7 +4074,7 @@ function mcInsight(id,v,K,mon){const g=k=>n0(v[k]),has=k=>v[k]!==''&&v[k]!=null,
   return `<div class="mcins"><div class="mcinsh">📊 Analysis</div><div class="mcinsg">${I.map(([l,val,t,sub])=>`<div class="${t||''}"><span>${esc(l)}</span><b>${val}</b><small>${esc(sub||'')}</small></div>`).join('')}</div></div>`}
 async function mcClose(){const P=$('mcPage'),mon=MC.mon;if(MC.cstep==null)MC.cstep=0;const step=MC.cstep;const C=MC.data.closings;const cl=C[mon]||{mon,v:{},notes:{},status:'draft'};const v=cl.v;cl.notes=cl.notes||{};cl.man=cl.man||{};const K=mcClFill(cl,mon);
   if(!cl.collX){cl.collX=1;if(!(cl.man&&cl.man.coll)&&cl.status==='draft')v.coll=''}
-  const AU=await mcClAuto(mon,cl);if(cl.status!=='draft'&&v.spOpen==null)delete AU.spOpen;/* already submitted: keep what was sent */
+  const AU=await mcClAuto(mon,cl);if(!cl.spX){cl.spX=1;if(cl.status==='draft'&&!(cl.man&&cl.man.spOpen))v.spOpen=''}/* opening undeposited is typed by hand */
   for(const [k,a] of Object.entries(AU))if(!cl.man[k]&&a.val!=null)v[k]=a.val;
   const inp=(k,l,kind)=>{const a=AU[k],auto=a&&a.val!=null,man=auto&&cl.man[k];const val=v[k]===''||v[k]==null?'':v[k];
     if(kind==='date')return `<div class="mcf"><label for="cf_${k}">${esc(l)}</label><input type="date" id="cf_${k}" data-k="${k}" class="mcin" value="${esc(v[k]||'')}"></div>`;
