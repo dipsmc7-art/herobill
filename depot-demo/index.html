@@ -4062,7 +4062,7 @@ function mcInsight(id,v,K,mon){const g=k=>n0(v[k]),has=k=>v[k]!==''&&v[k]!=null,
     X.rejPct!=null&&has('rej')?['Rejection rate',X.rejPct.toFixed(1)+'%',X.rejPct>2?'bad':'good','of net sales']:null,
     X.retPct!=null&&has('ret')?['Return rate',X.retPct.toFixed(1)+'%',X.retPct>2?'bad':'good','of net sales']:null,chg('sales','Sales vs last month'),chg('inv','Invoices vs last month')];
   if(id==='move')return '';
-  if(id==='cash')I=[
+  if(id==='cash')I=[has('coll')&&g('sales')?['Collection ÷ sales',(g('coll')/g('sales')*100).toFixed(0)+'%','','of net sales']:null,
     X.depPct!=null&&has('dep')?['Deposit rate',X.depPct.toFixed(1)+'%',X.depPct<98?'bad':'good',has('dep')&&X.undep>0?tk(X.undep)+' not deposited':'all deposited']:null,
     has('coll')?['Daily collection',tk(g('coll')/days),'','average']:null];
   if(id==='pc'){const av=g('pcOpen')+g('pcIn');I=[['Book balance',fmt(X.pcBook),X.pcBook<0?'bad':'','opening + received − spent'],
