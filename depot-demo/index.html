@@ -3085,10 +3085,12 @@ async function trItems(){await ctLoad();const today=todayISO(),yd=prevWorkDay(to
 const TRS={ok:['✅','Loaded','ok'],due:['⏳','Pending','pending'],late:['⚠️','Overdue','bad'],na:['—','—','pending']};
 const trTool={rw:'Route Wise',hb:OPAS?'':'Hero Bill',ct:'Collection Target'};
 async function trRender(){const el=$('dmTrack');if(!el)return;const all=await trItems();const items=all;const pend=items.filter(x=>x.s==='due'||x.s==='late');
-  el.innerHTML=`<div class="trh"><div><b>📋 Upload tracker</b><span class="hint" style="margin-right:10px">${items.length} items</span><span class="hint">${pend.length?`${pend.length} item(s) need attention`:'everything is up to date ✅'}</span></div><div class="trkey"><span><i class="y"></i>Needs upload</span><span><i class="g"></i>Up to date</span></div><input type="file" id="trFile" hidden></div>
-    <div class="trl">${items.map(x=>{const s=TRS[x.s];return `<div class="tri ${x.s}" title="Last: ${esc(x.last)}"><span class="tric">${x.ic}</span><div class="trm"><b>${esc(x.n)}</b><small><span class="trtool ${x.tool}">${trTool[x.tool]}</span> ${esc(x.f)} · ${x.note}</small></div>
-      <div class="trlast"><small>last</small>${esc(x.last)}</div><span class="pill ${s[2]}">${s[0]} ${s[1]}</span>
-      <div class="tra">${x.act==='up'?`<button class="btn ${x.s==='ok'?'ghost':'primary'} sm" data-trup="${x.k}">⬆ Upload</button>`:x.act==='bills'?`<button class="btn ghost sm" data-trup="bills">⬆ Bill files</button>${x.miss&&x.miss.length?`<button class="btn ${x.s==='ok'?'ghost':'primary'} sm" data-trrem="1">💬 Remind</button>`:''}`:`<button class="btn ${x.s==='ok'?'ghost':'primary'} sm" data-tropen="${x.k}">Open →</button>`}</div></div>`}).join('')}</div>`;
+  /* glass "health ring + chips": overdue first, one compact row */
+  const okN=items.filter(x=>x.s==='ok').length,pct=items.length?okN/items.length:1,ord={late:0,due:1,na:2,ok:3};const L=items.slice().sort((a,b)=>ord[a.s]-ord[b.s]);
+  const btn=x=>x.act==='up'?`<button class="btn ${x.s==='ok'?'ghost':'primary'} sm" data-trup="${x.k}" title="Upload">${x.s==='ok'?'⬆':'⬆ Upload'}</button>`:x.act==='bills'?`<button class="btn ghost sm" data-trup="bills">⬆ Bills</button>${x.miss&&x.miss.length?`<button class="btn ${x.s==='ok'?'ghost':'primary'} sm" data-trrem="1">💬</button>`:''}`:`<button class="btn ${x.s==='ok'?'ghost':'primary'} sm" data-tropen="${x.k}" title="Open">${x.s==='ok'?'→':'Open →'}</button>`;
+  el.innerHTML=`<input type="file" id="trFile" hidden><div class="gtk"><div class="gring ${pend.length?'warn':'good'}" style="--p:${Math.round(pct*100)}"><div><b>${okN}/${items.length}</b><small>up to date</small></div></div>
+    <div class="gtkm"><div class="gtkh"><b>📋 Upload tracker</b><span>${pend.length?`${pend.length} need attention`:'everything is up to date ✅'}</span></div>
+    <div class="gchips">${L.map(x=>{const s=TRS[x.s];return `<div class="gchip ${x.s}" title="${esc(x.n)} · ${esc(trTool[x.tool]||'')} · ${esc(x.f)} · last: ${esc(x.last)}"><span class="gdot"></span><i>${x.ic}</i><div class="gcm"><b>${esc(x.n)}</b><small>${x.s==='ok'?esc(x.last):s[1]+' · '+esc(x.f)}</small></div>${btn(x)}</div>`}).join('')}</div></div></div>`;
   const acc={recv:'.csv,.xlsx,.xls,.txt',dac:'.csv,.xlsx,.xls',cust:'.csv,.xlsx,.xls,.txt',fare:'.xlsx,.xls,.csv',bills:'.json,.txt,.hb,application/json,text/plain'};
   el.querySelectorAll('[data-trup]').forEach(b=>b.onclick=()=>{const k=b.dataset.trup;const f=$('trFile');f.accept=acc[k];f.multiple=k==='bills';f.onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)await trUpload(k,fs)};f.click()});
   el.querySelectorAll('[data-tropen]').forEach(b=>b.onclick=()=>{const k=b.dataset.tropen;if(k==='tgt'){CT.date=todayISO();ctOpen('set')}else if(k==='routes')dmOpenRW();else if(k==='heroes'){dmOpenHB();go('heroes')}});
@@ -5018,5 +5020,39 @@ function countUp(){document.querySelectorAll('#dmHome .dmst>div:first-child>b:no
 let tm=null;const mo=new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>{if(document.getElementById('dmHome').hidden)return;countUp();if(!document.querySelector('#dmHome .aurch'))draw()},400)});
 addEventListener('load',()=>{const h=document.getElementById('dmHome');if(h)mo.observe(h,{childList:true,subtree:true});setTimeout(draw,2500)});
 window.aurDraw=draw})();
-</script></body>
+</script><style id="glassv">/* ===== Glass everywhere (demo) ===== */
+:root{--gl:linear-gradient(135deg,rgba(255,255,255,.66),rgba(255,255,255,.34));--glb:1px solid rgba(255,255,255,.85);--gls:0 18px 44px #1b4a6218,inset 0 1px 0 #fff}
+body.dmon,body{background:radial-gradient(55% 45% at 90% 4%,#c3e8f3 0,transparent 60%),radial-gradient(45% 45% at 0% 70%,#e2dbfb 0,transparent 60%),radial-gradient(40% 40% at 60% 100%,#d4f3e8 0,transparent 60%),linear-gradient(180deg,#eaf4f8,#f3f1fb) fixed!important}
+/* tracker: ring + chips */
+#dmHome .dmtrack{padding:16px 18px!important}
+.gtk{display:flex;gap:22px;align-items:center}
+.gring{--c:#22c55e;width:96px;height:96px;flex:none;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),#f59e0b 0);display:grid;place-items:center;position:relative;box-shadow:0 8px 22px #1b4a621a}
+.gring.good{background:conic-gradient(#22c55e 0 100%)}
+.gring::after{content:'';position:absolute;inset:11px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:inset 0 2px 6px #1b4a6212}
+.gring>div{position:relative;z-index:1;text-align:center;line-height:1.1}.gring b{font-size:24px;font-weight:500}.gring small{display:block;font-size:10.5px;color:#7a919f;margin-top:2px}
+.gtkm{flex:1;min-width:0}.gtkh{display:flex;gap:10px;align-items:baseline;margin-bottom:10px}.gtkh b{font-size:15px}.gtkh span{color:#7a919f;font-size:12.5px}
+.gchips{display:flex;flex-wrap:wrap;gap:10px}
+.gchip{display:flex;align-items:center;gap:9px;padding:6px 7px 6px 10px;border-radius:999px;background:rgba(255,255,255,.72);border:1px solid #fff;box-shadow:0 4px 12px #1b4a620f;transition:transform .2s,box-shadow .2s;--c:#22c55e}
+.gchip:hover{transform:translateY(-2px);box-shadow:0 10px 22px #1b4a621a}
+.gchip.late{--c:#f59e0b;background:linear-gradient(90deg,#fff4e0,rgba(255,255,255,.8))}.gchip.due{--c:#38bdf8;background:linear-gradient(90deg,#e8f7fe,rgba(255,255,255,.8))}.gchip.na{--c:#cbd5e1}
+.gdot{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent);flex:none}
+.gchip.late .gdot{animation:gpulse 1.6s ease-in-out infinite}@keyframes gpulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--c) 10%,transparent)}}
+.gchip i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 15%,#fff);flex:none}
+.gcm{display:flex;flex-direction:column;line-height:1.15;min-width:0;margin-right:2px}.gcm b{font-size:13px;white-space:nowrap}.gcm small{font-size:11px;color:#7a919f;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.gchip .btn{border-radius:999px!important;padding:6px 12px!important;font-size:12px!important}
+.gchip .btn.ghost{background:rgba(255,255,255,.8)!important;border:1px solid #e3edf3!important;padding:6px 10px!important}
+@media(max-width:700px){.gtk{flex-direction:column;align-items:stretch}.gring{margin:0 auto}}
+/* glass on every card and panel */
+#dmHome .cs,#dmHome .csone,#dmHome .dmtrack,#dmHome .dmcard:not(.inv):not(.soon),
+#ctWrap .card,#ctWrap .kpi,#tcWrap .card,#miWrap .card,#mcWrap .mccard,#mcWrap .mcard,#mcWrap .mibox,#mcWrap .mmcard,#mcWrap .mcsec,#mcWrap .mcstm,#mcWrap .micase,#mcWrap .mcvc,#mcWrap .mchist,
+#ctWrap .ctk,#ctWrap [class*="kpi"],#tcWrap [class*="kpi"],#miWrap [class*="kpi"]{
+  background:var(--gl)!important;backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);border:var(--glb)!important;box-shadow:var(--gls)!important}
+#ctWrap .ctbar,#tcWrap .ctbar,#miWrap .ctbar,#mcWrap .ctbar{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 8px 24px #1b4a6222}
+.cttabs{background:rgba(255,255,255,.6)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.8)!important}
+.tbl,table{background:transparent}
+:is(#ctWrap,#tcWrap,#miWrap,#mcWrap) .tw,:is(#ctWrap,#tcWrap,#miWrap,#mcWrap) .mcgrid{background:rgba(255,255,255,.55)!important;border-radius:16px;border:1px solid rgba(255,255,255,.85)!important}
+#dmHome .csmini>div{background-color:transparent}
+#ov .ovp,#ovPanel{background:rgba(255,255,255,.86)!important;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid #fff}
+#dodChat{background:rgba(255,255,255,.88)!important;backdrop-filter:blur(22px)}
+</style></body>
 </html>
