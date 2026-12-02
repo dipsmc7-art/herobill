@@ -98,7 +98,7 @@ function start(){$('login').hidden=true;$('app').hidden=false;$('role').textCont
 async function load(force,quiet){if(!quiet){$('pg').innerHTML='<div class="empty">Loading national data…</div>';navR()}const before=quiet?newItems().length:-1;
   const get=async a=>{try{return await api(a)}catch(e){return {error:e.message}}};
   const [coll,ct,st,mi,mc,fl,use,pres,chat]=await Promise.all([get('coll_rows'),get('ct_rows'),get('status_rows'),get('mi_rows'),get('mc_rows'),get('flag_rows'),get('use_rows'),get('presence'),get('chat_get')]);if(!H.sess)return;
-  const real=n=>/distribution[\s_]*cent(er|re)/i.test(String(n||''));const keep=(o,arr,f)=>{if(o&&Array.isArray(o[arr]))o[arr]=o[arr].filter(r=>real(r[f]))};
+  const real=n=>/distribution[\s_]*cent(er|re)/i.test(String(n||''));const keep=(o,arr,f)=>{if(o&&Array.isArray(o[arr])){const n=o[arr].length;o[arr]=o[arr].filter(r=>real(r[f]));o.hidden=(o.hidden||0)+n-o[arr].length;o.hiddenNames=[...new Set([...(o.hiddenNames||[])])]}};
   keep(coll,'days','Depot');keep(coll,'months','Depot');keep(ct,'rows','Depot');keep(st,'rows','Depot');keep(mi,'rows','Depot');keep(mc,'rows','depot');
   /* a depot may submit the same closing/count/tour again: keep only the latest copy (rows arrive oldest first) */
   if(mc&&Array.isArray(mc.rows)){const last=new Map();mc.rows.forEach((r,i)=>{const k=[r.kind,String(r.depot||'').toLowerCase().replace(/[^a-z0-9]/g,''),String(r.period||'').slice(0,10),r.kind==='count'?(r.id||i):r.kind==='tour'?(r.title||r.stage||''):''].join('|');last.set(k,r)});mc.dups=mc.rows.length-last.size;mc.rows=[...last.values()]}
@@ -239,7 +239,7 @@ function vCt(){const C=H.D.ct||{};const R=(C.rows||[]).map(r=>({...r,date:String
 
 /* ---------- 3. market investigation ---------- */
 function vMi(){const C=H.D.mi||{};const R=C.rows||[];
-  if(!R.length){$('pg').innerHTML=errCard(C)+'<div class="card empty">No market investigation reports shared yet.</div>';return}
+  if(!R.length){$('pg').innerHTML=errCard(C)+`<div class="card empty">No market investigation reports shared yet.${(H.D.mi&&H.D.mi.hidden)?`<br><b>${H.D.mi.hidden} line(s) came from depots set up with a short name</b> (not like Khulna_Distribution_Center) and are hidden — see the Market Investigation sheet in Drive.`:''}</div>`;return}
   H.mf=H.mf||{dep:'',find:''};const F=H.mf,q=H.q.toLowerCase();
   const L=R.filter(r=>(!F.dep||r.Depot===F.dep)&&(!F.find||(r.Finding||'—')===F.find)&&(!q||[r['Customer Code'],r['Customer Name'],r.Route,r.SA,r.MIO,r.Invoice,r['Report ID']].some(v=>String(v||'').toLowerCase().includes(q))));
   const sys=sum(L,r=>r['System receivable']),act=sum(L,r=>r['Actual receivable']),col=sum(L,r=>r['Collected during visit']);
