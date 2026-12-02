@@ -5054,5 +5054,29 @@ body.dmon,body{background:radial-gradient(55% 45% at 90% 4%,#c3e8f3 0,transparen
 #dmHome .csmini>div{background-color:transparent}
 #ov .ovp,#ovPanel{background:rgba(255,255,255,.86)!important;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid #fff}
 #dodChat{background:rgba(255,255,255,.88)!important;backdrop-filter:blur(22px)}
+/* ===== polish v2 ===== */
+#dmHome #dmCS.cs{border-radius:24px!important;overflow:hidden;margin-top:4px}
+#dmHome .dmwave{display:none!important}
+#dmHome .dmtools{padding-bottom:26px}
+#dmHome .dmcards.has5{grid-template-columns:repeat(5,minmax(0,1fr)) 112px!important}
+#dmHome .dmcard.soon{overflow:hidden;padding-left:10px!important;padding-right:10px!important;text-align:center}
+#dmHome .dmcard.soon .dmct b,#dmHome .dmcard.soon h3{font-size:15px!important}
+#dmHome .dmcard{border-radius:24px!important;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s!important}
+#dmHome .dmcard:not(.soon):hover{transform:translateY(-4px);box-shadow:0 26px 50px #1b4a6226,inset 0 1px 0 #fff!important}
+#dmHome .aurch{width:80px}
+#dmHome .aurtxt{font-size:18px!important;padding-top:8px}
+/* tracker chips as an even grid */
+.gchips{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.gchip{border-radius:16px;justify-content:flex-start}.gchip .gcm{flex:1}
+/* CT/TC KPI row: no glass on the wrapper, tiles only */
+:is(#ctWrap,#tcWrap,#miWrap) .kpis{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0!important}
+:is(#ctWrap,#tcWrap,#miWrap) .kpi{border-radius:18px!important;border-left-width:1px!important;position:relative;overflow:hidden}
+:is(#ctWrap,#tcWrap,#miWrap) .kpi::before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--kc,#38bdf8)}
+:is(#ctWrap,#tcWrap,#miWrap) .kpi.k2{--kc:#ef4444}:is(#ctWrap,#tcWrap,#miWrap) .kpi.k3{--kc:#22c55e}:is(#ctWrap,#tcWrap,#miWrap) .kpi.k4{--kc:#f59e0b}:is(#ctWrap,#tcWrap,#miWrap) .kpi.k5{--kc:#8b5cf6}
+:is(#ctWrap,#tcWrap,#miWrap,#mcWrap) .card{border-radius:20px!important}
+:is(#ctWrap,#tcWrap,#miWrap,#mcWrap) table th{background:rgba(237,233,254,.55)!important;backdrop-filter:blur(8px)}
+:is(#ctWrap,#tcWrap,#miWrap,#mcWrap) table tbody tr:hover td{background:rgba(255,255,255,.6)!important}
+#dmHome .cs table tbody tr:hover td{background:rgba(255,255,255,.55)!important}
+.gchips{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))!important}.gcm b{white-space:normal!important;line-height:1.2}.gchip .btn{flex:none}.gchip{min-height:50px}
 </style></body>
 </html>
