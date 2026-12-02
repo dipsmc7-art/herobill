@@ -4759,10 +4759,11 @@ function dodTool(){const on=id=>{const e=document.getElementById(id);return e&&!
 async function dodTick(){try{
   if(document.visibilityState!=='visible'||Date.now()-DOD.act>120000)return;const t=dodTool();if(!t)return;
   const U=(await getKV('dodUse'))||{days:{}};const d=iso(new Date());const day=U.days[d]=U.days[d]||{};day[t]=(day[t]||0)+1;U.last=new Date().toISOString();
-  for(const k of Object.keys(U.days).sort().slice(0,-20))delete U.days[k];await setKV('dodUse',U);
+  for(const k of Object.keys(U.days).sort().slice(0,-20))delete U.days[k];await setKV('dodUse',U);if(dodDemo())dodLS('dodDemoUse',U);
   if(Date.now()-DOD.sentAt>5*60000&&typeof gdReady==='function'&&gdReady()&&navigator.onLine){DOD.sentAt=Date.now();const days={};Object.keys(U.days).sort().slice(-3).forEach(k=>days[k]=U.days[k]);
     gdApi('use',{payload:{days,last:U.last}}).catch(()=>{})}
-  if(Date.now()-DOD.flAt>10*60000)dodFlags()}catch(e){}}
+  if(Date.now()-DOD.flAt>(dodDemo()?60000:10*60000))dodFlags()}catch(e){}}
+addEventListener('focus',()=>{if(dodDemo()&&Date.now()-DOD.flAt>5000)dodFlags()});
 setInterval(dodTick,60000);
 
 /* ---- flags: head office asks the depot to correct a collection target ---- */
@@ -4773,11 +4774,21 @@ async function dodFlags(force){DOD.flAt=Date.now();let L=[];
   catch(e){return}
   DOD.fl=L;dodBadge();const key=L.map(f=>f.id).join(',');
   if(L.length&&document.body.classList.contains('dmon')&&(force||key!==DOD.shown)){DOD.shown=key;dodPopup()}}
-function dodDemoFlags(){let st=null;try{st=JSON.parse(localStorage.getItem('dodDemoFl')||'null')}catch(e){}
-  if(!st){const ds=Object.keys(S.ctTargets||{}).filter(d=>d>=iso(new Date())).sort();const d=ds[0];if(!d)return [];const T=S.ctTargets[d],rs=Object.entries(T.routes||{}).sort((a,b)=>(b[1].out||0)-(a[1].out||0));if(!rs.length)return [];
-    const [r,x]=rs[0];const tt=Object.entries(x.terrT||{})[0];st={id:'F-DEMO1',raised:new Date().toISOString(),by:'superadmin',date:d,route:r,terr:tt?tt[0]:'',cur:tt?tt[1].target:x.target,sug:Math.round((tt?tt[1].target:x.target)*1.4/100)*100,note:'Dues are high on this route — target is too low. Please raise it.',at:T.at||0};
-    try{localStorage.setItem('dodDemoFl',JSON.stringify(st))}catch(e){}}
-  const T=S.ctTargets[st.date];if(st.done||(T&&T.at>st.at&&T.at>Date.parse(st.raised)))return [];return [st]}
+/* demo: the HQ demo page (hq/?demo) and this demo share flags, targets and usage through this browser's storage */
+const dodLS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+async function dodDemoSync(){if(!dodDemo())return;try{const ds=Object.keys(S.ctTargets||{}).sort().slice(-10),T={};
+  ds.forEach(d=>{const x=S.ctTargets[d];T[d]={at:x.at,routes:Object.fromEntries(Object.entries(x.routes||{}).map(([r,y])=>[r,{target:y.target,sa:y.sa||'',out:y.out||0,over:y.over||0,chem:y.chem||0,inv:y.inv||0,terr:Object.entries(y.terrT||{}).map(([c,z])=>c+':'+z.target).join(';')}]))}});
+  dodLS('dodDemoCT',{depot:S.cfg.depot||'Model Depot',targets:T,at:Date.now()});dodLS('dodDemoUse',(await getKV('dodUse'))||{days:{}})}catch(e){}}
+function dodDemoFlags(){dodDemoSync();const td=iso(new Date());let H=dodLS('dodDemoHQ')||[];let ch=false;
+  if(!dodLS('dodDemoSeeded')){/* one sample flag on the biggest route, for today */
+    const ds=Object.keys(S.ctTargets||{}).sort();const src=ds.filter(d=>d>=td)[0]||ds[ds.length-1];const T=src&&S.ctTargets[src];
+    const rs=T?Object.entries(T.routes||{}).sort((a,b)=>(b[1].out||0)-(a[1].out||0)):[];const [r,x]=rs[0]||['RT-01 : Sadar',{target:60000}];const tt=Object.entries((x&&x.terrT)||{})[0];const cur=tt?tt[1].target:(x.target||0);
+    H.push({'Flag ID':'F-DEMO1',Raised:new Date().toISOString().slice(0,16).replace('T',' '),By:'superadmin',Depot:'Model_Distribution_Center','Target date':td,Route:r,Territory:tt?tt[0]:'','Target then':cur,'Suggested target':Math.max(1000,Math.round(cur*1.4/100)*100),'HQ note':'Dues are high on this route — target is too low. Please raise it.',Status:'Open',Updated:'','New target':'','Depot reply':''});
+    dodLS('dodDemoSeeded',1);ch=true}
+  H.forEach(f=>{if(f.Status!=='Open')return;const T=S.ctTargets[f['Target date']];const raised=Date.parse(String(f.Raised).replace(' ','T'));
+    if(T&&T.at>raised){const y=T.routes&&T.routes[f.Route];let nt=y?y.target:0;if(y&&f.Territory&&y.terrT&&y.terrT[f.Territory])nt=y.terrT[f.Territory].target;f.Status='Corrected';f.Updated=new Date().toISOString().slice(0,16).replace('T',' ');f['New target']=nt;ch=true;toast('✅ Flag closed — head office sees the corrected target')}});
+  if(ch)dodLS('dodDemoHQ',H);
+  return H.filter(f=>f.Status==='Open').map(f=>({id:f['Flag ID'],raised:f.Raised,by:f.By,date:f['Target date'],route:f.Route,terr:f.Territory||'',cur:+f['Target then']||0,sug:f['Suggested target']===''?null:+f['Suggested target'],note:f['HQ note']||''}))}
 function dodBadge(){const c=document.getElementById('dmCT');if(!c)return;let b=c.querySelector('.dodfl');const n=DOD.fl.length;
   if(!n){if(b)b.remove();return}if(!b){b=document.createElement('span');b.className='dodfl';b.style.cssText='position:absolute;top:10px;right:10px;background:#dc2626;color:#fff;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;box-shadow:0 2px 6px #dc262655';if(getComputedStyle(c).position==='static')c.style.position='relative';c.appendChild(b)}b.textContent='🚩 '+n+' flag'+(n>1?'s':'')}
 function dodPopup(){const L=DOD.fl;if(!L.length)return;const td=iso(new Date());
@@ -4792,7 +4803,7 @@ function dodPopup(){const L=DOD.fl;if(!L.length)return;const td=iso(new Date());
   B.querySelectorAll('[data-dfx]').forEach(b=>b.onclick=()=>{const f=L[+b.dataset.dfx];closeModal();CT.date=f.date;ctOpen('set')});
   B.querySelectorAll('[data-dfr]').forEach(b=>b.onclick=()=>{B.querySelector(`[data-dfrb="${b.dataset.dfr}"]`).hidden=false});
   B.querySelectorAll('[data-dfs]').forEach(b=>b.onclick=async()=>{const f=L[+b.dataset.dfs],txt=B.querySelector(`[data-dfrb="${b.dataset.dfs}"] textarea`).value.trim();if(!txt){toast('Write your reply');return}
-    try{if(dodDemo()){const st=JSON.parse(localStorage.getItem('dodDemoFl')||'{}');st.done=1;localStorage.setItem('dodDemoFl',JSON.stringify(st))}else await gdApi('flag_reply',{id:f.id,reply:txt});toast('💬 Reply sent to head office');DOD.fl=DOD.fl.filter(x=>x!==f);dodBadge();closeModal()}catch(e){toast(e.message)}})}
+    try{if(dodDemo()){const H=dodLS('dodDemoHQ')||[];const x=H.find(z=>z['Flag ID']===f.id);if(x){x.Status='Replied';x['Depot reply']=txt;x.Updated=new Date().toISOString().slice(0,16).replace('T',' ')}dodLS('dodDemoHQ',H)}else await gdApi('flag_reply',{id:f.id,reply:txt});toast('💬 Reply sent to head office');DOD.fl=DOD.fl.filter(x=>x!==f);dodBadge();closeModal()}catch(e){toast(e.message)}})}
 /* mark flagged rows on the Set target page */
 function dodMark(){if(!DOD.fl.length||typeof CT==='undefined'||!document.getElementById('ctPage'))return;const P=document.getElementById('ctPage');
   DOD.fl.filter(f=>f.date===CT.date).forEach(f=>{const rt=[...P.querySelectorAll('tr[data-r]')].find(tr=>tr.dataset.r===f.route);if(!rt||rt.querySelector('.dodflag'))return;
@@ -4806,7 +4817,7 @@ function dodMark(){if(!DOD.fl.length||typeof CT==='undefined'||!document.getElem
       else{const cur=T.map(i=>+i.value||0),s=cur.reduce((a,b)=>a+b,0);let left=f.sug;T.forEach((i,k)=>{const v=k===T.length-1?left:Math.round((s?cur[k]/s:1/T.length)*f.sug/100)*100;left-=v;i.value=v;i.dispatchEvent(new Event('input'))})}
       toast('Suggested target filled in — press Save to send it again')}})}
 if(typeof ctSet==='function'){const _ctSet=ctSet;ctSet=async function(){const r=await _ctSet.apply(this,arguments);try{dodMark()}catch(e){}return r}}
-if(typeof ctPush==='function'){const _ctPush=ctPush;ctPush=async function(date,kind){const r=await _ctPush.apply(this,arguments);if(kind==='target')setTimeout(()=>dodFlags(),1500);return r}}
+if(typeof ctPush==='function'){const _ctPush=ctPush;ctPush=async function(date,kind){const r=await _ctPush.apply(this,arguments);if(kind==='target')setTimeout(()=>dodFlags(),1500);if(dodDemo())dodDemoSync();return r}}
 setTimeout(()=>dodFlags(),8000);
 </script></body>
 </html>

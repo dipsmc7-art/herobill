@@ -413,5 +413,27 @@ function vUse(){const U=H.D.use||{};const R=U.rows||[];const td=today();
 function hqWhatsNew(){const w=HQ_WN[0];let s='';try{s=localStorage.getItem('hq_wn')||''}catch(e){}if(s===w.v)return;
   $('wnB').innerHTML=`<div class="muted" style="font-size:13px;margin-bottom:12px">Updated ${esc(w.d)}</div>`+w.items.map(x=>`<div class="fi" style="margin-bottom:8px;align-items:flex-start"><span class="ic">${x[0]}</span><div class="tx"><b>${esc(x[1])}</b><div style="font-size:13px;color:var(--ink2);margin-top:2px">${esc(x[2])}</div></div></div>`).join('');
   $('wn').hidden=false;$('wnOk').focus();$('wnOk').onclick=()=>{$('wn').hidden=true;try{localStorage.setItem('hq_wn',w.v)}catch(e){}}}
+/* ---------- demo mode: hq/?demo — no login, sample depots + the depot demo running in this browser ---------- */
+const HQDEMO=new URLSearchParams(location.search).has('demo');
+if(HQDEMO){/* the depot demo keeps its storage under the demo: prefix */const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('demo:'+k)||'null');localStorage.setItem('demo:'+k,JSON.stringify(v))}catch(e){return null}};
+  const DEPS=['Dhaka_Distribution_Center','Khulna_Distribution_Center','Bogura_Distribution_Center'],MODEL='Model_Distribution_Center';
+  const rnd=(i,j)=>((i*9301+j*49297)%233280)/233280;
+  api=async(a,x)=>{await new Promise(r=>setTimeout(r,120));const td=today();
+    if(a==='ct_rows'){const rows=[];const D=LS('dodDemoCT');
+      if(D)Object.entries(D.targets||{}).forEach(([d,T])=>Object.entries(T.routes||{}).forEach(([r,y])=>rows.push({Date:d,Depot:MODEL,Route:r,'SA / DA':y.sa,Target:y.target,Outstanding:y.out,'Overdue >44d':y.over,Chemists:y.chem,Invoices:y.inv,Achieved:'',Territories:y.terr,'Target saved':new Date(T.at).toISOString(),'Result updated':''})));
+      const dts=[...new Set([td,...Object.keys((D&&D.targets)||{})])];dts.forEach(dd=>DEPS.forEach((dp,i)=>[0,1,2,3].forEach(k=>{const t=Math.round((20+rnd(i,k)*40))*1000;rows.push({Date:dd,Depot:dp,Route:`RT-0${k+1} : Route ${String.fromCharCode(65+k)}`,'SA / DA':'SA '+(k+1),Target:t,Outstanding:t*18,Achieved:'',Territories:`T-${i}${k}1:${t*0.6};T-${i}${k}2:${t*0.4}`,'Target saved':new Date().toISOString(),'Result updated':''})})));
+      if(D){const md=Object.keys(D.targets||{}).sort().pop();if(md&&!H.ctd)H.ctd=md}return {ok:true,rows}}
+    if(a==='flag_rows')return {ok:true,rows:LS('dodDemoHQ')||[]};
+    if(a==='flag_set'){const L=LS('dodDemoHQ')||[];if(x.op==='withdraw'){const f=L.find(z=>z['Flag ID']===x.id);if(f){f.Status='Withdrawn';f.Updated=new Date().toISOString().slice(0,16).replace('T',' ')}}
+      else L.push({'Flag ID':'F-'+Math.random().toString(36).slice(2,8).toUpperCase(),Raised:new Date().toISOString().slice(0,16).replace('T',' '),By:'demo',Depot:x.depot,'Target date':x.date,Route:x.route,Territory:x.terr||'','Target then':+x.cur||0,'Suggested target':x.sug===''?'':+x.sug,'HQ note':x.note||'',Status:'Open',Updated:'','New target':'','Depot reply':''});
+      LS('dodDemoHQ',L);return {ok:true}}
+    if(a==='use_rows'){const rows=[];const U=LS('dodDemoUse');if(U)Object.entries(U.days||{}).forEach(([d,t])=>rows.push({date:d,depot:MODEL,pc:'PC-1',mins:Object.values(t).reduce((p,q)=>p+q,0),tools:t,last:d===td&&U.last?new Date(U.last).toLocaleString('sv').slice(0,16):d+' 17:00'}));
+      DEPS.forEach((dp,i)=>{for(let k=0;k<30;k++){if(i===2&&k<4)continue;const d=iso(new Date(Date.now()-k*864e5));const m=Math.round(20+rnd(i,k)*140);if(rnd(k,i)<.15)continue;rows.push({date:d,depot:dp,pc:'PC-1',mins:m,tools:{'Collection target':Math.round(m*.45),'Route Wise':Math.round(m*.3),'Month closing':Math.round(m*.25)},last:d+' 16:'+String(10+k).slice(0,2)})}});
+      return {ok:true,rows}}
+    if(a==='master_get')return {ok:true,n:0,m:{}};if(a==='hq_admin')return {ok:true,admin:{id:'',hasPw:false,on:true,tokAt:''},superId:'superadmin'};
+    return {ok:true,rows:[],days:[],months:[]}};
+  H.sess='demo';H.role='super';H.id='demo';H.view='ct';logout=()=>{location.href=location.pathname};
+  setInterval(()=>{if(H.view==='ct'||H.view==='use')load(true,true).then(render)},20000);
+  document.addEventListener('DOMContentLoaded',()=>{});const bn=document.createElement('div');bn.textContent='DEMO · sample data · flags you raise here reach the depot demo in this browser';bn.style.cssText='position:fixed;left:10px;bottom:10px;background:#f59e0b;color:#3b2300;font:700 12px system-ui;padding:5px 10px;border-radius:999px;z-index:99';document.body.appendChild(bn)}
 if(H.sess)start();
 </script></body></html>
