@@ -4557,5 +4557,66 @@ async function loadAll(){S.cfg={...DEF,...(await getKV('cfg')||{})};S.cfg.mgrPho
   window.addEventListener('appinstalled',()=>{const b=document.getElementById('pwaIns');if(b)b.remove()});
 })();
 </script>
-</body>
+<script id="dodv12">
+/* =============== v12: app usage time + head-office flags on collection targets =============== */
+const DOD={act:Date.now(),fl:[],flAt:0,shown:'',sentAt:0};
+['pointerdown','keydown','wheel','touchstart','mousemove'].forEach(e=>addEventListener(e,()=>{DOD.act=Date.now()},{passive:true,capture:true}));
+function dodTool(){const on=id=>{const e=document.getElementById(id);return e&&!e.hidden};
+  if(on('mcWrap'))return typeof MC!=='undefined'&&MC.page==='tour'?'Market visits':typeof MC!=='undefined'&&MC.page==='count'?'Inventory counting':'Month closing';
+  if(on('ctWrap'))return 'Collection target';if(on('rwWrap'))return 'Route Wise';if(on('tcWrap'))return 'Target customers';if(on('miWrap'))return 'Market investigation';
+  if(on('dmHome'))return 'Home';if(document.body.classList.contains('dmon'))return 'Other';
+  const lg=document.getElementById('login');if(lg&&!lg.hidden)return null;return (typeof S!=='undefined'&&S.cfg&&S.cfg.depot)?'Hero Bill / settings':null}
+async function dodTick(){try{
+  if(document.visibilityState!=='visible'||Date.now()-DOD.act>120000)return;const t=dodTool();if(!t)return;
+  const U=(await getKV('dodUse'))||{days:{}};const d=iso(new Date());const day=U.days[d]=U.days[d]||{};day[t]=(day[t]||0)+1;U.last=new Date().toISOString();
+  for(const k of Object.keys(U.days).sort().slice(0,-20))delete U.days[k];await setKV('dodUse',U);
+  if(Date.now()-DOD.sentAt>5*60000&&typeof gdReady==='function'&&gdReady()&&navigator.onLine){DOD.sentAt=Date.now();const days={};Object.keys(U.days).sort().slice(-3).forEach(k=>days[k]=U.days[k]);
+    gdApi('use',{payload:{days,last:U.last}}).catch(()=>{})}
+  if(Date.now()-DOD.flAt>10*60000)dodFlags()}catch(e){}}
+setInterval(dodTick,60000);
+
+/* ---- flags: head office asks the depot to correct a collection target ---- */
+const dodDemo=()=>typeof DEMO_TOKEN!=='undefined';
+async function dodFlags(force){DOD.flAt=Date.now();let L=[];
+  try{if(dodDemo()){L=dodDemoFlags()}
+    else{if(typeof gdReady!=='function'||!gdReady()||!S.cfg||!S.cfg.depot)return;const j=await gdApi('flag_get');L=(j.rows||[]).map(r=>({id:r['Flag ID'],raised:r.Raised,by:r.By,date:r['Target date'],route:r.Route,terr:r.Territory||'',cur:+r['Target then']||0,sug:r['Suggested target']===''?null:+r['Suggested target'],note:r['HQ note']||''}))}}
+  catch(e){return}
+  DOD.fl=L;dodBadge();const key=L.map(f=>f.id).join(',');
+  if(L.length&&document.body.classList.contains('dmon')&&(force||key!==DOD.shown)){DOD.shown=key;dodPopup()}}
+function dodDemoFlags(){let st=null;try{st=JSON.parse(localStorage.getItem('dodDemoFl')||'null')}catch(e){}
+  if(!st){const ds=Object.keys(S.ctTargets||{}).filter(d=>d>=iso(new Date())).sort();const d=ds[0];if(!d)return [];const T=S.ctTargets[d],rs=Object.entries(T.routes||{}).sort((a,b)=>(b[1].out||0)-(a[1].out||0));if(!rs.length)return [];
+    const [r,x]=rs[0];const tt=Object.entries(x.terrT||{})[0];st={id:'F-DEMO1',raised:new Date().toISOString(),by:'superadmin',date:d,route:r,terr:tt?tt[0]:'',cur:tt?tt[1].target:x.target,sug:Math.round((tt?tt[1].target:x.target)*1.4/100)*100,note:'Dues are high on this route — target is too low. Please raise it.',at:T.at||0};
+    try{localStorage.setItem('dodDemoFl',JSON.stringify(st))}catch(e){}}
+  const T=S.ctTargets[st.date];if(st.done||(T&&T.at>st.at&&T.at>Date.parse(st.raised)))return [];return [st]}
+function dodBadge(){const c=document.getElementById('dmCT');if(!c)return;let b=c.querySelector('.dodfl');const n=DOD.fl.length;
+  if(!n){if(b)b.remove();return}if(!b){b=document.createElement('span');b.className='dodfl';b.style.cssText='position:absolute;top:10px;right:10px;background:#dc2626;color:#fff;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;box-shadow:0 2px 6px #dc262655';if(getComputedStyle(c).position==='static')c.style.position='relative';c.appendChild(b)}b.textContent='🚩 '+n+' flag'+(n>1?'s':'')}
+function dodPopup(){const L=DOD.fl;if(!L.length)return;const td=iso(new Date());
+  modal('🚩 Head office flagged '+(L.length>1?L.length+' targets':'a target'),`<p class="hint" style="margin:0 0 12px">Head office did not accept these collection targets. Correct them and save &amp; share again — or reply if you disagree.<\/p>
+    ${L.map((f,i)=>`<div style="border:1.5px solid #fecaca;background:#fff7f7;border-radius:12px;padding:12px 14px;margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>${esc(f.route)}${f.terr?' · '+esc(f.terr):''}<\/b><span class="hint">target date ${fmtDate(f.date)}<\/span><\/div>
+      <div style="display:flex;gap:18px;margin:8px 0;flex-wrap:wrap"><div><small class="hint">Your target<\/small><div><b>${tk(f.cur)}<\/b><\/div><\/div>${f.sug!=null?`<div><small class="hint">Head office suggests<\/small><div><b style="color:#b42318">${tk(f.sug)}<\/b><\/div><\/div>`:''}<\/div>
+      ${f.note?`<div style="font-size:13.5px;background:#fff;border-radius:8px;padding:8px 10px;border:1px solid #f3d0d0">“${esc(f.note)}”<\/div>`:''}
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${f.date>=td?`<button class="btn primary sm" data-dfx="${i}">✏ Correct now<\/button>`:'<span class="hint">This date has passed — reply to head office instead.<\/span>'}<button class="btn ghost sm" data-dfr="${i}">💬 Reply<\/button><\/div>
+      <div data-dfrb="${i}" hidden style="margin-top:8px"><textarea rows="2" style="width:100%" placeholder="Why the target should stay as it is…"><\/textarea><button class="btn sm" data-dfs="${i}" style="margin-top:6px">Send reply<\/button><\/div><\/div>`).join('')}`,[{l:'Later'}]);
+  const B=document.getElementById('ovBody');
+  B.querySelectorAll('[data-dfx]').forEach(b=>b.onclick=()=>{const f=L[+b.dataset.dfx];closeModal();CT.date=f.date;ctOpen('set')});
+  B.querySelectorAll('[data-dfr]').forEach(b=>b.onclick=()=>{B.querySelector(`[data-dfrb="${b.dataset.dfr}"]`).hidden=false});
+  B.querySelectorAll('[data-dfs]').forEach(b=>b.onclick=async()=>{const f=L[+b.dataset.dfs],txt=B.querySelector(`[data-dfrb="${b.dataset.dfs}"] textarea`).value.trim();if(!txt){toast('Write your reply');return}
+    try{if(dodDemo()){const st=JSON.parse(localStorage.getItem('dodDemoFl')||'{}');st.done=1;localStorage.setItem('dodDemoFl',JSON.stringify(st))}else await gdApi('flag_reply',{id:f.id,reply:txt});toast('💬 Reply sent to head office');DOD.fl=DOD.fl.filter(x=>x!==f);dodBadge();closeModal()}catch(e){toast(e.message)}})}
+/* mark flagged rows on the Set target page */
+function dodMark(){if(!DOD.fl.length||typeof CT==='undefined'||!document.getElementById('ctPage'))return;const P=document.getElementById('ctPage');
+  DOD.fl.filter(f=>f.date===CT.date).forEach(f=>{const rt=[...P.querySelectorAll('tr[data-r]')].find(tr=>tr.dataset.r===f.route);if(!rt||rt.querySelector('.dodflag'))return;
+    const box=document.createElement('div');box.className='dodflag';box.style.cssText='margin-top:6px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:6px 8px;font-size:12.5px;color:#7f1d1d;font-weight:400';
+    box.innerHTML=`🚩 <b>Head office:<\/b> ${esc(f.note||'please correct this target')}${f.terr?` <i>(${esc(f.terr)})<\/i>`:''}${f.sug!=null?` · suggests <b>${tk(f.sug)}<\/b> <button class="btn sm" style="padding:1px 8px;margin-left:4px">Use suggested<\/button>`:''}`;
+    rt.cells[0].appendChild(box);rt.style.outline='2px solid #fca5a5';
+    const ins=[...P.querySelectorAll('tr[data-t]')].filter(tr=>tr.dataset.of===f.route).map(tr=>tr.querySelector('input[data-ti]')).filter(Boolean);
+    if(f.terr){const tr=[...P.querySelectorAll('tr[data-t]')].find(tr=>tr.dataset.of===f.route&&tr.dataset.t===f.terr);if(tr)tr.style.background='#fff1f1'}
+    const btn=box.querySelector('button');if(btn)btn.onclick=()=>{let T=ins;if(f.terr)T=ins.filter(i=>i.dataset.ti===f.terr);if(!T.length)return;
+      if(f.terr||T.length===1){T[0].value=f.sug;T[0].dispatchEvent(new Event('input'))}
+      else{const cur=T.map(i=>+i.value||0),s=cur.reduce((a,b)=>a+b,0);let left=f.sug;T.forEach((i,k)=>{const v=k===T.length-1?left:Math.round((s?cur[k]/s:1/T.length)*f.sug/100)*100;left-=v;i.value=v;i.dispatchEvent(new Event('input'))})}
+      toast('Suggested target filled in — press Save to send it again')}})}
+if(typeof ctSet==='function'){const _ctSet=ctSet;ctSet=async function(){const r=await _ctSet.apply(this,arguments);try{dodMark()}catch(e){}return r}}
+if(typeof ctPush==='function'){const _ctPush=ctPush;ctPush=async function(date,kind){const r=await _ctPush.apply(this,arguments);if(kind==='target')setTimeout(()=>dodFlags(),1500);return r}}
+setTimeout(()=>dodFlags(),8000);
+</script></body>
 </html>
