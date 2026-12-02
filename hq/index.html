@@ -100,6 +100,8 @@ async function load(force,quiet){if(!quiet){$('pg').innerHTML='<div class="empty
   const [coll,ct,st,mi,mc]=await Promise.all([get('coll_rows'),get('ct_rows'),get('status_rows'),get('mi_rows'),get('mc_rows')]);if(!H.sess)return;
   const real=n=>/distribution[\s_]*cent(er|re)/i.test(String(n||''));const keep=(o,arr,f)=>{if(o&&Array.isArray(o[arr]))o[arr]=o[arr].filter(r=>real(r[f]))};
   keep(coll,'days','Depot');keep(coll,'months','Depot');keep(ct,'rows','Depot');keep(st,'rows','Depot');keep(mi,'rows','Depot');keep(mc,'rows','depot');
+  /* a depot may submit the same closing/count/tour again: keep only the latest copy (rows arrive oldest first) */
+  if(mc&&Array.isArray(mc.rows)){const last=new Map();mc.rows.forEach((r,i)=>{const k=[r.kind,String(r.depot||'').toLowerCase().replace(/[^a-z0-9]/g,''),String(r.period||'').slice(0,10),r.kind==='count'?(r.id||i):r.kind==='tour'?(r.title||r.stage||''):''].join('|');last.set(k,r)});mc.dups=mc.rows.length-last.size;mc.rows=[...last.values()]}
   H.D={coll,ct,st,mi,mc,at:new Date()};if(!quiet)setTimeout(hqWhatsNew,800);$('upd').textContent='Data as of '+H.D.at.toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · refreshes every 5 min';
   if(quiet){const n=newItems().length;if(n>before){toast(`🔔 ${n-before} new report${n-before>1?'s':''} from depots`);if(H.view==='rep')render();else navR()}}else render()}
 setInterval(()=>{if(H.sess&&H.D.at&&!document.hidden)load(false,true)},5*60e3);
