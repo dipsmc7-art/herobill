@@ -93,8 +93,8 @@ $('lgF').onsubmit=async e=>{e.preventDefault();window.__hqDbg='';$('lgE').textCo
   catch(x){window.__hqDbg=window.__hqDbg||(String(x&&x.message)+' · '+String(API).slice(0,60));$('lgE').innerHTML='';$('lgE').textContent=/Failed to fetch|NetworkError|Load failed/i.test(x.message||'')?'Could not reach the script — check the internet and the script link':x.message||'Could not log in';try{if(!localStorage.getItem('hq_url')){API='';ATOK=''}}catch(y){}if(/Access token/i.test(x.message||'')){API='';ATOK='';try{localStorage.removeItem('hq_url');localStorage.removeItem('hq_t')}catch(y){}}urlUi();if(!API)$('lgU').value=$('lgU').value}finally{b.disabled=false;b.textContent='Log in →';if($('lgE').textContent){const d=document.createElement('div');d.style.cssText='font-size:11px;color:#7a77a0;margin-top:4px;word-break:break-all';d.textContent='Details: '+(window.__hqDbg||'');$('lgE').appendChild(d)}window.__hqDbg=''}};
 $('out').onclick=()=>logout();$('ref').onclick=()=>load(true);
 const VIEWS=[['rep','📰 Reports'],['coll','📈 Collection status'],['ct','🎯 Collection targets'],['mi','🔍 Market investigation'],['mc','📦 Month closing'],['use','🟢 Online & chat'],['up','🖥 Depot PCs & backup']];
-const SVIEWS=[['tok','🔑 Depot login tokens'],['users','👤 Users'],['set','⚙ App settings']];
-function start(){$('login').hidden=true;$('app').hidden=false;$('role').textContent=H.role==='super'?'SUPER ADMIN':'ADMIN';$('role').className='role'+(H.role==='super'?' super':'');$('uid').textContent=H.id;load()}
+const SVIEWS=[['tok','🔑 Depot login tokens'],['users','👤 Users'],['acl','🛡 Access control'],['set','⚙ App settings']];
+function start(){$('login').hidden=true;$('app').hidden=false;$('role').textContent=H.role==='super'?'SUPER ADMIN':'ADMIN';$('role').className='role'+(H.role==='super'?' super':'');$('uid').textContent=H.id;aclLoad();load()}
 async function load(force,quiet){if(!quiet){$('pg').innerHTML='<div class="empty">Loading national data…</div>';navR()}const before=quiet?newItems().length:-1;
   const get=async a=>{try{return await api(a)}catch(e){return {error:e.message}}};
   const [coll,ct,st,mi,mc,fl,use,pres,chat]=await Promise.all([get('coll_rows'),get('ct_rows'),get('status_rows'),get('mi_rows'),get('mc_rows'),get('flag_rows'),get('use_rows'),get('presence'),get('chat_get')]);if(!H.sess)return;
@@ -105,10 +105,11 @@ async function load(force,quiet){if(!quiet){$('pg').innerHTML='<div class="empty
   H.D={coll,ct,st,mi,mc,fl,use,pres,chat,at:new Date()};if(!quiet)setTimeout(hqWhatsNew,800);$('upd').textContent='Data as of '+H.D.at.toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · refreshes every 5 min';
   if(quiet){const n=newItems().length;if(n>before){toast(`🔔 ${n-before} new report${n-before>1?'s':''} from depots`);if(H.view==='rep')render();else navR()}}else render()}
 setInterval(()=>{if(H.sess&&H.D.at&&!document.hidden)load(false,true)},5*60e3);
-function navR(){const nb=H.D.at?newItems().length:0;$('nav').innerHTML=VIEWS.map(([k,l])=>`<button data-v="${k}" class="${H.view===k?'on':''}">${l}${k==='rep'&&nb?` <span class="badge" aria-label="${nb} new">${nb}</span>`:''}${k==='use'&&chatUnread()?` <span class="badge" aria-label="unread messages">💬 ${chatUnread()}</span>`:''}</button>`).join('')+(H.role==='super'?SVIEWS.map(([k,l])=>`<button data-v="${k}" class="sa ${H.view===k?'on':''}">${l}</button>`).join(''):'');
-  $('nav').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{H.view=b.dataset.v;H.q='';render()})}
-function render(){navR();if(!H.D.at)return;const f={rep:vRep,use:vUse,mc:vMc,coll:vColl,ct:vCt,mi:vMi,up:vUp,tok:vTok,users:vUsers,set:vSet}[H.view];if(!f||(SVIEWS.some(x=>x[0]===H.view)&&H.role!=='super')){H.view='rep';return render()}
-  try{f()}catch(e){$('pg').innerHTML=`<div class="card" style="color:var(--bad)">${esc(e.message)}</div>`;console.error(e)}}
+function navR(){const nb=H.D.at?newItems().length:0;$('nav').innerHTML=(H.preview?`<button class="sa on" id="pvOff" style="background:#f59e0b;color:#3b2300">👁 Previewing as Admin — exit</button>`:'')+VIEWS.filter(([k])=>aclTab(k)).map(([k,l])=>`<button data-v="${k}" class="${H.view===k?'on':''}">${l}${k==='rep'&&nb?` <span class="badge" aria-label="${nb} new">${nb}</span>`:''}${k==='use'&&chatUnread()?` <span class="badge" aria-label="unread messages">💬 ${chatUnread()}</span>`:''}</button>`).join('')+(H.role==='super'?SVIEWS.map(([k,l])=>`<button data-v="${k}" class="sa ${H.view===k?'on':''}">${l}</button>`).join(''):'');
+  $('nav').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{H.view=b.dataset.v;H.q='';render()});if($('pvOff'))$('pvOff').onclick=()=>{H.preview=false;H.role='super';H.view='acl';render()}}
+const VFN=()=>({rep:vRep,use:vUse,mc:vMc,coll:vColl,ct:vCt,mi:vMi,up:vUp,tok:vTok,users:vUsers,set:vSet,acl:vAcl});
+function render(){if(!aclTab(H.view)){const ok=VIEWS.find(([k])=>aclTab(k));H.view=ok?ok[0]:'none'}navR();if(!H.D.at)return;if(H.view==='none'){$('pg').innerHTML='<div class="card empty">The Super Admin has not given this login access to any tab yet.</div>';return}const f=VFN()[H.view];if(!f||(SVIEWS.some(x=>x[0]===H.view)&&H.role!=='super')){H.view=VIEWS.find(([k])=>aclTab(k))[0];return render()}
+  try{f();aclScan(H.view)}catch(e){$('pg').innerHTML=`<div class="card" style="color:var(--bad)">${esc(e.message)}</div>`;console.error(e)}}
 const errCard=x=>x&&x.error?`<div class="note" style="color:var(--bad)">${esc(x.error)}</div>`:'';
 let hqXL=null;function hqXlsx(){if(hqXL)return hqXL;hqXL=new Promise((ok,no)=>{const s=document.createElement('script');s.src='../depot/xlsx-full.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>{hqXL=null;no(new Error('Could not load the Excel reader'))};document.head.appendChild(s)});return hqXL}
 function xls(name,sheets){const w=XLSX.utils.book_new();for(const [n,aoa] of sheets)XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet(aoa),n.slice(0,30));XLSX.writeFile(w,name)}
@@ -369,12 +370,43 @@ function vSet(){$('pg').innerHTML=`<div class="card" style="max-width:640px"><di
     const msg=`Depot Operations Dynamics demo (valid until ${until}):\n${url}`;$('dlC').onclick=async()=>{try{await navigator.clipboard.writeText(msg);toast('Copied')}catch(e){prompt('Copy',msg)}};$('dlW').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank')};
   $('fGo').onclick=async()=>{try{await api('setfont',{font:$('fS').value});toast('✅ Font set for all depots')}catch(e){toast(e.message)}}}
 
-const HQ_WN=[{v:'2026-12-02b',d:'2 Dec 2026',items:[['🟢','Online & chat','See which depots have the app open right now and what they are using, and chat with any depot — they get your message as a pop-up. Needs head-office script v13.']]},{v:'2026-12-02',d:'2 Dec 2026',items:[['🚩','Flag a collection target','Open a depot in Collection targets and press 🚩 on a route: write why and, if you like, a suggested target. The depot must correct and resend it; the Flags list tracks every flag until it is corrected.'],['⏱','App usage','A new tab shows how long each depot uses the app — today, last 7 and 30 days, and which tools they use most.'],['📋','Script v12','Paste the v12 head-office script and deploy a new version to switch these on.']]},{v:'2026-11-24c',d:'24 Nov 2026',items:[
+const HQ_WN=[{v:'2026-12-02c',d:'2 Dec 2026',items:[['🛡','Access control','Super Admin → 🛡 Access control: tick which tabs and which buttons the Admin login may use. New tabs and buttons are added to the list by themselves. Use 👁 Preview as Admin to check. Needs head-office script v14.']]},{v:'2026-12-02b',d:'2 Dec 2026',items:[['🟢','Online & chat','See which depots have the app open right now and what they are using, and chat with any depot — they get your message as a pop-up. Needs head-office script v13.']]},{v:'2026-12-02',d:'2 Dec 2026',items:[['🚩','Flag a collection target','Open a depot in Collection targets and press 🚩 on a route: write why and, if you like, a suggested target. The depot must correct and resend it; the Flags list tracks every flag until it is corrected.'],['⏱','App usage','A new tab shows how long each depot uses the app — today, last 7 and 30 days, and which tools they use most.'],['📋','Script v12','Paste the v12 head-office script and deploy a new version to switch these on.']]},{v:'2026-11-24c',d:'24 Nov 2026',items:[
   ['🔑','Admin access token','The Super Admin makes a token in Users; the Admin pastes it once instead of the script link.'],
   ['📰','Reports tab','A daily depot report made automatically: collection, targets shared and market investigation. Print, PDF, Excel or WhatsApp text.'],
   ['🔔','Inbox and alerts','New submissions from depots are highlighted with a count, and the page checks every 5 minutes while it is open.'],
   ['🔍','Full investigation reports','Open any depot\'s Market Investigation Report line by line and print it or download Excel.']]}];
 
+
+/* ---------- access control: what the Admin login may open and press (Super Admin decides) ---------- */
+H.acl={tabs:{},acts:{},reg:{}};
+const aclTab=k=>H.role==='super'||SVIEWS.some(x=>x[0]===k)?true:H.acl.tabs[k]!==false;
+async function aclLoad(){try{const j=await api('acl_get');H.acl=Object.assign({tabs:{},acts:{},reg:{}},j.acl||{});if(H.D.at)render()}catch(e){}}
+const aclTxt=el=>(el.textContent||el.title||el.getAttribute('aria-label')||'').replace(/·.*$/,'').replace(/[\d][\d,.%]*/g,'').replace(/\s+/g,' ').trim();
+function aclKey(el){const d=[...el.attributes].map(a=>a.name).find(n=>n.startsWith('data-')&&!['data-v','data-acl'].includes(n));const t=aclTxt(el);
+  return {k:d?d.slice(5):t.toLowerCase().replace(/[^a-z ]/g,'').trim().replace(/ +/g,'-'),l:t||(d?d.slice(5):'')}}
+let aclT=null;
+function aclScan(view){const pg=$('pg');if(!pg||!view||view==='acl')return;const R=H.acl.reg[view]=H.acl.reg[view]||{};let add=0;
+  pg.querySelectorAll('button,label.btn,a.btn,tr[data-cto]').forEach(el=>{if(el.closest('#hqDlg,#hqChat'))return;const {k,l}=aclKey(el);if(!k)return;if(el.tagName==='TR'){if(H.role==='admin'&&H.acl.acts[view+'|'+k]===false){el.onclick=null;el.style.cursor='default'}return}el.dataset.acl=view+'|'+k;
+    if(!R[k]){R[k]=l;add++}else if(l&&R[k].length<2)R[k]=l;
+    if(H.role==='admin'&&H.acl.acts[view+'|'+k]===false){el.style.display='none';el.disabled=true}});
+  if(add&&H.role==='super'&&!H.preview){clearTimeout(aclT);aclT=setTimeout(()=>api('acl_set',{acl:H.acl}).catch(()=>{}),1500)}}
+new MutationObserver(()=>{clearTimeout(H.aclMo);H.aclMo=setTimeout(()=>{if(H.D&&H.D.at)aclScan(H.view)},150)}).observe(document.getElementById('pg'),{childList:true,subtree:true});
+/* buttons that only show after expanding something are listed here so they can be controlled too */
+const ACL_KNOWN={ct:{flag:'🚩 Flag a target',fw:'Withdraw flag',cto:'Expand depot (route-wise)'},use:{chat:'💬 Chat with depot'}};
+async function aclDiscover(){const keep=H.view,keepO=H.ctOpen,fn=VFN();for(const [k,m] of Object.entries(ACL_KNOWN)){const R=H.acl.reg[k]=H.acl.reg[k]||{};for(const [a,l] of Object.entries(m))if(!R[a])R[a]=l}
+  for(const [k] of VIEWS){try{H.view=k;if(k==='ct')H.ctOpen=new Set(((H.D.ct&&H.D.ct.rows)||[]).map(r=>r.Depot));fn[k]();aclScan(k)}catch(e){}}H.view=keep;H.ctOpen=keepO}
+function vAcl(){if(H.role!=='super'){H.view='rep';return render()}
+  aclDiscover();H.view='acl';
+  const A=H.acl,R=A.reg;const tabOn=k=>A.tabs[k]!==false,actOn=(t,k)=>A.acts[t+'|'+k]!==false;
+  $('pg').innerHTML=`<div class="card"><div class="h"><h2>🛡 Access control — Admin login</h2><span class="sp"></span><button class="btn sm" id="acPv">👁 Preview as Admin</button><button class="btn primary sm" id="acSave">💾 Save</button></div>
+    <p class="muted" style="margin:0;font-size:13px">Choose which tabs the <b>Admin</b> can open and which buttons they can use inside each tab. New tabs and new buttons appear here by themselves the first time this page or that tab is opened. The Super Admin always sees everything.</p></div>
+    ${VIEWS.map(([k,l])=>{const acts=Object.entries(R[k]||{}).sort((a,b)=>a[1].localeCompare(b[1]));return `<div class="card" style="margin-top:12px;${tabOn(k)?'':'opacity:.65'}"><div class="h" style="margin-bottom:${acts.length?10:0}px"><label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600;font-size:15px"><input type="checkbox" data-at="${k}" ${tabOn(k)?'checked':''} style="width:18px;height:18px"> ${l}</label><span class="sp"></span><span class="pill ${tabOn(k)?'ok':'bad'}">${tabOn(k)?'Admin can open':'Hidden from Admin'}</span></div>
+      ${acts.length?`<div style="display:flex;flex-wrap:wrap;gap:8px">${acts.map(([a,t])=>`<label style="display:flex;align-items:center;gap:6px;border:1px solid var(--line,#e3e6f0);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;background:${actOn(k,a)?'#f2fbf5':'#fdf2f2'}"><input type="checkbox" data-aa="${k}|${esc(a)}" ${actOn(k,a)?'checked':''} ${tabOn(k)?'':'disabled'}> ${esc(t)}</label>`).join('')}</div>`:'<p class="muted" style="margin:0;font-size:12.5px">No buttons found on this tab yet.</p>'}</div>`}).join('')}
+    <div class="card" style="margin-top:12px"><div class="h"><h2 style="font-size:15px">Super Admin only</h2></div><p class="muted" style="margin:0;font-size:13px">${SVIEWS.map(x=>x[1]).join(' · ')} — never shown to the Admin.</p></div>`;
+  document.querySelectorAll('[data-at]').forEach(c=>c.onchange=()=>{A.tabs[c.dataset.at]=c.checked;if(c.checked)delete A.tabs[c.dataset.at];vAcl()});
+  document.querySelectorAll('[data-aa]').forEach(c=>c.onchange=()=>{if(c.checked)delete A.acts[c.dataset.aa];else A.acts[c.dataset.aa]=false;c.closest('label').style.background=c.checked?'#f2fbf5':'#fdf2f2'});
+  $('acSave').onclick=async()=>{try{await api('acl_set',{acl:A});toast('✅ Access saved — the Admin sees it on the next refresh')}catch(e){toast(e.message+(/Unknown action/.test(e.message)?' — needs head-office script v14':''))}};
+  $('acPv').onclick=()=>{H.preview=true;H.role='admin';H.view=(VIEWS.find(([k])=>aclTab(k))||['rep'])[0];render();toast('👁 Previewing the Admin view — press the amber button to go back')}}
 /* ---------- target flags raised by head office (script v12) ---------- */
 const FLS=()=>((H.D.fl&&H.D.fl.rows)||[]);
 const flagsOf=(d,date,route)=>FLS().filter(f=>f.Depot===d&&f['Target date']===date&&f.Route===route&&f.Status!=='Withdrawn');
@@ -468,6 +500,7 @@ if(HQDEMO){/* the depot demo keeps its storage under the demo: prefix */const LS
       if(a==='chat_send'){L.push({id:'M'+Date.now(),time:new Date().toISOString(),depot:dep,from:'hq',by:'superadmin',text:x.text,read:''});LS('dodChat',L);return {ok:true}}
       if(a==='chat_read'){L.forEach(m=>{if(m.depot===dep&&m.from==='depot'&&!m.read)m.read=new Date().toISOString()});LS('dodChat',L);return {ok:true}}
       if(dep)return {ok:true,msgs:L.filter(m=>m.depot===dep)};const by={};L.forEach(m=>{const o=by[m.depot]=by[m.depot]||{depot:m.depot,last:null,unread:0};o.last=m;if(m.from==='depot'&&!m.read)o.unread++});return {ok:true,depots:Object.values(by)}}
+    if(a==='acl_get')return {ok:true,acl:LS('hqAcl')||{}};if(a==='acl_set'){LS('hqAcl',x.acl);return {ok:true}}
     if(a==='master_get')return {ok:true,n:0,m:{}};if(a==='hq_admin')return {ok:true,admin:{id:'',hasPw:false,on:true,tokAt:''},superId:'superadmin'};
     return {ok:true,rows:[],days:[],months:[]}};
   H.sess='demo';H.role='super';H.id='demo';H.view='use';logout=()=>{location.href=location.pathname};
