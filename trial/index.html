@@ -2457,7 +2457,7 @@ async function gdLoadList(depot){const key=$('gdOK').value,box=$('gdRL');if(!key
     const j=await gdApi('list',{depot},key);
     box.innerHTML=`<div class="field"><label>Depot</label><select id="gdDep">${deps.map(d=>`<option ${d===depot?'selected':''}>${esc(d)}</option>`).join('')}</select></div>
       <p class="hint" style="margin:8px 0">${j.files.length} backup(s). Restoring replaces all data on this PC.</p>
-      ${j.files.length?`<div class="gdlist">${j.files.map(f=>{const m=f.name.match(/_(\d{4}-\d{2}-\d{2})_(PC-\w+?)(_before-\d+)?\.json$/)||[];
+      ${j.files.length?`<div class="gdlist">${j.files.map(f=>{const m=f.name.match(/_(\d{4}-\d{2}-\d{2})_(PC-\w+?)(_before-\d+)?\.json(\.gz)?$/)||[];
         return `<div class="gdrow"><div><b>${esc(fmtDate(m[1]||''))}</b> <span class="pill ${m[2]===GD.pc?'info':'pending'}">${esc(m[2]||'')}${m[2]===GD.pc?' · this PC':''}</span>${m[3]?' <span class="pill warn">before delete</span>':''}<div class="hint">saved ${esc(fmtStamp(f.updated))} · ${(f.size/1024).toFixed(0)} KB</div></div><button class="btn soft sm" data-gdr="${esc(f.id)}">Restore</button></div>`}).join('')}</div>`:''}`;
     $('gdDep').onchange=e=>gdLoadList(e.target.value);
     box.querySelectorAll('[data-gdr]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent='Downloading…';
