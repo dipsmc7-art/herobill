@@ -5122,6 +5122,7 @@ body.dfon{overflow:hidden}
 .gchips{grid-template-columns:repeat(3,minmax(0,1fr))!important}.gchips+.gchips{margin-top:10px}
 @media(max-width:860px){.gchips{grid-template-columns:1fr!important}}
 #dfOv .btn.primary{background:linear-gradient(135deg,#0f5d7a,#1d8fb0)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 8px 20px #1d8fb044}.dftw td:first-child{min-width:150px}
+body.dfon .toast{z-index:1001}.dfmsg{font-size:12.5px;line-height:1.45;padding:9px 11px;border-radius:12px}.dfmsg.bad{background:#fee2e2;color:#991b1b}.dfmsg.ok{background:#dcfce7;color:#166534}
 </style><script id="dayflow">/* ===== Daily start flow (demo): upload → yesterday's review → set today's target ===== */
 const DF={busy:false};
 /* 'yesterday', or the weekday name when Friday sits in between (Saturday reviews Thursday) */
@@ -5148,13 +5149,17 @@ function dfShell(step,body){let o=$('dfOv');if(!o){o=document.createElement('div
 function dfUploads(items){const yd=prevWorkDay();const by=k=>items.find(x=>x.k===k)||{};
   const card=(x,req,why)=>`<div class="dfu ${x.s==='ok'?'ok':req?'need':'opt'}"><div class="dfui">${x.ic}</div><div class="dfum"><b>${esc(x.n)}</b><small>${why}</small>
       <span class="dfst">${x.s==='ok'?'✅ Uploaded · '+esc(x.last):req?'⚠️ Required before you continue':x.s==='late'?'🚩 Older than a month — please update':'Optional'}</span></div>
-      <button class="btn ${x.s==='ok'?'ghost':req?'primary':'ghost'}" data-dfup="${x.k}">${x.s==='ok'?'⬆ Replace':'⬆ Upload'}</button></div>`;
+      ${DF.msg&&DF.msg.k===x.k&&DF.msg.html?`<div class="dfmsg ${x.s==='ok'?'ok':'bad'}">${x.s==='ok'?'✅ ':'❌ '}${DF.msg.html}</div>`:''}<button class="btn ${x.s==='ok'?'ghost':req?'primary':'ghost'}" data-dfup="${x.k}">${x.s==='ok'?'⬆ Replace':'⬆ Upload'}</button></div>`;
   const need=['dac','recv'].filter(k=>by(k).s!=='ok').length;
   const o=dfShell(1,`<p class="dflead">Before anything else, upload today's reports. Once both required reports are in, you'll see how ${dfY()} went.</p>
     <div class="dfus">${card(by('dac'),1,`Collection for ${fmtDate(yd)} (${dfY()})`)}${card(by('recv'),1,"Today's receivable / dues")}${card(by('cust'),0,'Monthly — addresses & mobiles')}</div>
     <div class="dff"><span>${need?`${need} required report${need>1?'s':''} left`:'All set'}</span><button class="btn primary" id="dfNext" ${need?'disabled':''}>Continue →</button></div><input type="file" id="dfFile" hidden>`);
   const acc={recv:'.csv,.xlsx,.xls,.txt',dac:'.csv,.xlsx,.xls',cust:'.csv,.xlsx,.xls,.txt'};
-  o.querySelectorAll('[data-dfup]').forEach(b=>b.onclick=()=>{const k=b.dataset.dfup,f=$('dfFile');f.accept=acc[k];f.onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;b.disabled=true;b.textContent='Uploading…';try{await trUpload(k,fs)}finally{setTimeout(dfCheck,300)}};f.click()});
+  o.querySelectorAll('[data-dfup]').forEach(b=>b.onclick=()=>{const k=b.dataset.dfup,f=$('dfFile');f.accept=acc[k];f.onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;b.disabled=true;b.textContent='Uploading…';DF.msg=null;
+    const rwA=()=>{try{const w=DM.rwFrame&&DM.rwFrame.contentWindow;return w&&w.document.getElementById('alerts')}catch(e){return null}};{const a=rwA();if(a)delete a.dataset.err}
+    let last='';const _t=toast;toast=function(m){last=String(m||'');return _t.apply(this,arguments)};
+    try{await trUpload(k,fs)}catch(err){last='Upload failed: '+err.message}finally{toast=_t}
+    const a=rwA();const ie=(k!=='dac'&&a&&a.dataset.err)||'';DF.msg={k,html:ie||esc(last)};setTimeout(dfCheck,300)};f.click()});
   $('dfNext').onclick=()=>dfCheck()}
 /* ---- step 2: yesterday's review ---- */
 async function dfReview(){const today=todayISO(),yd=prevWorkDay(today);const t2=await ctRouteMaster();const {list}=await ctOutstanding();const M=(await getKV('ctMonthly'))||{};
