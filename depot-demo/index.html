@@ -5123,6 +5123,7 @@ body.dfon{overflow:hidden}
 @media(max-width:860px){.gchips{grid-template-columns:1fr!important}}
 #dfOv .btn.primary{background:linear-gradient(135deg,#0f5d7a,#1d8fb0)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 8px 20px #1d8fb044}.dftw td:first-child{min-width:150px}
 body.dfon .toast{z-index:1001}.dfmsg{font-size:12.5px;line-height:1.45;padding:9px 11px;border-radius:12px}.dfmsg.bad{background:#fee2e2;color:#991b1b}.dfmsg.ok{background:#dcfce7;color:#166534}
+.dfbtns{display:flex;gap:8px;flex-wrap:wrap}.dfbtns .btn{border-radius:999px!important}
 </style><script id="dayflow">/* ===== Daily start flow (demo): upload → yesterday's review → set today's target ===== */
 const DF={busy:false};
 /* 'yesterday', or the weekday name when Friday sits in between (Saturday reviews Thursday) */
@@ -5149,18 +5150,34 @@ function dfShell(step,body){let o=$('dfOv');if(!o){o=document.createElement('div
 function dfUploads(items){const yd=prevWorkDay();const by=k=>items.find(x=>x.k===k)||{};
   const card=(x,req,why)=>`<div class="dfu ${x.s==='ok'?'ok':req?'need':'opt'}"><div class="dfui">${x.ic}</div><div class="dfum"><b>${esc(x.n)}</b><small>${why}</small>
       <span class="dfst">${x.s==='ok'?'✅ Uploaded · '+esc(x.last):req?'⚠️ Required before you continue':x.s==='late'?'🚩 Older than a month — please update':'Optional'}</span></div>
-      ${DF.msg&&DF.msg.k===x.k&&DF.msg.html?`<div class="dfmsg ${x.s==='ok'?'ok':'bad'}">${x.s==='ok'?'✅ ':'❌ '}${DF.msg.html}</div>`:''}<button class="btn ${x.s==='ok'?'ghost':req?'primary':'ghost'}" data-dfup="${x.k}">${x.s==='ok'?'⬆ Replace':'⬆ Upload'}</button></div>`;
+      ${DF.msg&&DF.msg.k===x.k&&DF.msg.html?`<div class="dfmsg ${x.s==='ok'?'ok':'bad'}">${x.s==='ok'?'✅ ':'❌ '}${DF.msg.html}</div>`:''}<div class="dfbtns"><button class="btn ${x.s==='ok'?'ghost':req?'primary':'ghost'}" data-dfup="${x.k}">${x.s==='ok'?'⬆ Replace':'⬆ Upload'}</button>${req&&x.s!=='ok'&&typeof DEMO_TOKEN!=='undefined'?`<button class="btn ghost" data-dfdemo="${x.k}" title="Demo only — makes a fictional file for this demo depot">🧪 Use demo sample</button>`:''}</div></div>`;
   const need=['dac','recv'].filter(k=>by(k).s!=='ok').length;
   const o=dfShell(1,`<p class="dflead">Before anything else, upload today's reports. Once both required reports are in, you'll see how ${dfY()} went.</p>
     <div class="dfus">${card(by('dac'),1,`Collection for ${fmtDate(yd)} (${dfY()})`)}${card(by('recv'),1,"Today's receivable / dues")}${card(by('cust'),0,'Monthly — addresses & mobiles')}</div>
     <div class="dff"><span>${need?`${need} required report${need>1?'s':''} left`:'All set'}</span><button class="btn primary" id="dfNext" ${need?'disabled':''}>Continue →</button></div><input type="file" id="dfFile" hidden>`);
   const acc={recv:'.csv,.xlsx,.xls,.txt',dac:'.csv,.xlsx,.xls',cust:'.csv,.xlsx,.xls,.txt'};
-  o.querySelectorAll('[data-dfup]').forEach(b=>b.onclick=()=>{const k=b.dataset.dfup,f=$('dfFile');f.accept=acc[k];f.onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;b.disabled=true;b.textContent='Uploading…';DF.msg=null;
-    const rwA=()=>{try{const w=DM.rwFrame&&DM.rwFrame.contentWindow;return w&&w.document.getElementById('alerts')}catch(e){return null}};{const a=rwA();if(a)delete a.dataset.err}
-    let last='';const _t=toast;toast=function(m){last=String(m||'');return _t.apply(this,arguments)};
-    try{await trUpload(k,fs)}catch(err){last='Upload failed: '+err.message}finally{toast=_t}
-    const a=rwA();const ie=(k!=='dac'&&a&&a.dataset.err)||'';DF.msg={k,html:ie||esc(last)};setTimeout(dfCheck,300)};f.click()});
+  o.querySelectorAll('[data-dfup]').forEach(b=>b.onclick=()=>{const k=b.dataset.dfup,f=$('dfFile');f.accept=acc[k];f.onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)await dfDoUp(k,fs,b)};f.click()});
+  o.querySelectorAll('[data-dfdemo]').forEach(b=>b.onclick=async()=>{const k=b.dataset.dfdemo;b.disabled=true;b.textContent='Making sample…';try{await dfDoUp(k,[await dfSample(k)],b)}catch(e){DF.msg={k,html:esc('Sample failed: '+e.message)};dfCheck()}});
   $('dfNext').onclick=()=>dfCheck()}
+async function dfDoUp(k,fs,b){b.disabled=true;b.textContent='Uploading…';DF.msg=null;
+  const rwA=()=>{try{const w=DM.rwFrame&&DM.rwFrame.contentWindow;return w&&w.document.getElementById('alerts')}catch(e){return null}};{const a=rwA();if(a)delete a.dataset.err}
+  let last='';const _t=toast;toast=function(m){last=String(m||'');return _t.apply(this,arguments)};
+  try{await trUpload(k,fs)}catch(err){last='Upload failed: '+err.message}finally{toast=_t}
+  const a=rwA();const ie=(k!=='dac'&&a&&a.dataset.err)||'';DF.msg={k,html:ie||esc(last)};setTimeout(dfCheck,300)}
+/* DEMO ONLY: build a fictional report for the demo depot, so the flow can be tried without real files */
+async function dfSample(k){const dep=S.cfg.depot||'Model Depot',yd=prevWorkDay(),rnd=(a,b)=>Math.round(a+Math.random()*(b-a));
+  const mk=(aoa,name)=>{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),'Sheet1');return new File([XLSX.write(wb,{type:'array',bookType:'xlsx'})],name,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})};
+  if(k==='dac'){const t2=await ctRouteMaster();const prev=Object.keys(S.ctColl).filter(d=>d<yd).sort().pop();const P=prev?S.ctColl[prev]:{};
+    const dt=new Date(yd+'T12:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).replace(/ /g,'-');
+    const rows=[['Sales Center','Territory Code','Territory Name','Route Name','DA Code','DA Name','Payment Date','Collected By SA','Collected By MIO','Total Collection']];
+    for(const [t,v] of Object.entries(t2)){const base=P[t]?P[t].total:rnd(15000,35000);const tot=Math.round(base*(.75+Math.random()*.5)/10)*10;const sa=Math.round(tot*(.6+Math.random()*.3)/10)*10;
+      rows.push([dep,t,t,v.route,'DA-'+t.slice(-3),(P[t]&&P[t].da)||v.sa||'DA',dt,sa,tot-sa,tot])}
+    if(rows.length<2)throw new Error('no routes in the route master');return mk(rows,`DEMO_DA_Collection_${yd}.xlsx`)}
+  if(k==='recv'){const L=await rwLatest();if(!L||!L.rows.length)throw new Error('no earlier receivable to copy');
+    const rows=[['Distribution Center Name','Customer Code','Customer Name','Territory','Invoice NO','Invoice Date','Receivable Amount','Number of Days in Transit','MIO Emp Name']];
+    for(const r of L.rows){const paid=Math.random()<.12;if(paid)continue;rows.push([r.depot||dep,r.code,r.name||'',r.route,r.invoice||'',r.invDate||'',Math.round(+r.recv||0),(+r.days||0)+1,r.mio||''])}
+    return mk(rows,`DEMO_Receivable_${todayISO()}.xlsx`)}
+  throw new Error('not needed')}
 /* ---- step 2: yesterday's review ---- */
 async function dfReview(){const today=todayISO(),yd=prevWorkDay(today);const t2=await ctRouteMaster();const {list}=await ctOutstanding();const M=(await getKV('ctMonthly'))||{};
   const T=S.ctTargets[yd];const A=ctAchieved(t2,yd);const names=new Set([...Object.keys(T?T.routes:{}),...Object.keys(A)]);
