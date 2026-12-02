@@ -4629,5 +4629,38 @@ function dodMark(){if(!DOD.fl.length||typeof CT==='undefined'||!document.getElem
 if(typeof ctSet==='function'){const _ctSet=ctSet;ctSet=async function(){const r=await _ctSet.apply(this,arguments);try{dodMark()}catch(e){}return r}}
 if(typeof ctPush==='function'){const _ctPush=ctPush;ctPush=async function(date,kind){const r=await _ctPush.apply(this,arguments);if(kind==='target')setTimeout(()=>dodFlags(),1500);if(dodDemo())dodDemoSync();return r}}
 setTimeout(()=>dodFlags(),8000);
+
+/* =============== v13: online status + chat with head office =============== */
+DOD.cv=-1;DOD.msgs=[];DOD.hbAt=0;DOD.chatOpen=false;
+const dodOn=()=>document.body.classList.contains('dmon')||['ctWrap','rwWrap','tcWrap','miWrap','mcWrap'].some(id=>{const e=document.getElementById(id);return e&&!e.hidden});
+async function dodHb(){if(!dodOn())return;DOD.hbAt=Date.now();const tool=dodTool()||'',act=Date.now()-DOD.act<120000,vis=document.visibilityState==='visible';
+  try{if(dodDemo()){dodLS('dodPres',{depot:'Model_Distribution_Center',pc:'PC-1',t:Date.now(),tool,act,vis,user:S.cfg.depot||''});const L=dodLS('dodChat')||[];const cv=L.length+'|'+L.filter(m=>m.read).length;if(cv!==DOD.cv){DOD.cv=cv;dodChatLoad(L)}return}
+    if(typeof gdReady!=='function'||!gdReady())return;const j=await gdApi('hb',{tool,act,vis,user:S.cfg.mgrName||''});if(j.cv!==DOD.cv){DOD.cv=j.cv;const k=await gdApi('chat_get');dodChatLoad(k.msgs||[])}}catch(e){}}
+setInterval(()=>{const gap=DOD.chatOpen?15000:document.visibilityState==='visible'?60000:300000;if(Date.now()-DOD.hbAt>=gap-500)dodHb()},5000);
+addEventListener('focus',()=>{if(Date.now()-DOD.hbAt>10000)dodHb()});
+function dodChatLoad(L){const before=DOD.msgs.filter(m=>m.from==='hq').length;DOD.msgs=L;const hq=L.filter(m=>m.from==='hq'),unread=hq.filter(m=>!m.read).length;
+  dodChatBtn(unread);if(DOD.chatOpen){dodChatDraw();if(unread)dodChatRead()}
+  else if(unread&&(!DOD.cvSeen||hq.length>before)){dodChatOpen();toast('💬 New message from head office')}
+  DOD.cvSeen=true}
+function dodChatBtn(unread){let b=document.getElementById('dodChatB');if(!b){b=document.createElement('button');b.id='dodChatB';b.type='button';b.onclick=()=>DOD.chatOpen?dodChatClose():dodChatOpen();
+    b.style.cssText='position:fixed;right:18px;bottom:18px;z-index:80;border:0;border-radius:999px;padding:11px 16px;background:#126b73;color:#fff;font:600 14px system-ui;box-shadow:0 6px 20px #0003;cursor:pointer';document.body.appendChild(b)}
+  b.hidden=!dodOn();b.innerHTML='💬 Head office'+(unread?` <span style="background:#dc2626;border-radius:999px;padding:1px 7px;margin-left:4px;font-size:12px">${unread}<\/span>`:'')}
+setInterval(()=>{const b=document.getElementById('dodChatB');if(b)b.hidden=!dodOn()},3000);
+function dodChatOpen(){DOD.chatOpen=true;let p=document.getElementById('dodChat');if(!p){p=document.createElement('div');p.id='dodChat';
+    p.style.cssText='position:fixed;right:18px;bottom:72px;width:360px;max-width:calc(100vw - 36px);height:460px;max-height:70vh;background:#fff;border-radius:16px;box-shadow:0 20px 60px #0004;z-index:81;display:flex;flex-direction:column;overflow:hidden;border:1px solid #e3eaee';
+    p.innerHTML=`<div style="background:#126b73;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:8px"><b style="flex:1">💬 Head office<\/b><span style="font-size:12px;opacity:.85">${esc(S.cfg.depot||'')}<\/span><button type="button" id="dodChX" style="background:none;border:0;color:#fff;font-size:18px;cursor:pointer">✕<\/button><\/div>
+      <div id="dodChL" style="flex:1;overflow:auto;padding:12px;background:#f5f8fa;display:flex;flex-direction:column;gap:8px"><\/div>
+      <form id="dodChF" style="display:flex;gap:6px;padding:10px;border-top:1px solid #e3eaee"><input id="dodChI" autocomplete="off" placeholder="Type a message…" style="flex:1;padding:9px 12px;border:1px solid #cfdbe0;border-radius:999px;font-size:14px"><button class="btn primary sm" type="submit">Send<\/button><\/form>`;
+    document.body.appendChild(p);p.querySelector('#dodChX').onclick=dodChatClose;
+    p.querySelector('#dodChF').onsubmit=async e=>{e.preventDefault();const i=p.querySelector('#dodChI'),t=i.value.trim();if(!t)return;i.value='';
+      try{if(dodDemo()){const L=dodLS('dodChat')||[];L.push({id:'M'+Date.now(),time:new Date().toISOString(),depot:'Model_Distribution_Center',from:'depot',by:S.cfg.depot||'Depot',text:t,read:''});dodLS('dodChat',L);dodChatLoad(L)}
+        else{await gdApi('chat_send',{text:t,user:S.cfg.mgrName||''});const k=await gdApi('chat_get');dodChatLoad(k.msgs||[])}}catch(x){toast(x.message);i.value=t}}}
+  p.hidden=false;dodChatDraw();dodChatRead();dodHb();setTimeout(()=>{const i=document.getElementById('dodChI');if(i)i.focus()},50)}
+function dodChatClose(){DOD.chatOpen=false;const p=document.getElementById('dodChat');if(p)p.hidden=true}
+function dodChatDraw(){const L=document.getElementById('dodChL');if(!L)return;const tm=t=>{const d=new Date(t);return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
+  L.innerHTML=DOD.msgs.length?DOD.msgs.map(m=>`<div style="align-self:${m.from==='depot'?'flex-end':'flex-start'};max-width:82%;background:${m.from==='depot'?'#126b73':'#fff'};color:${m.from==='depot'?'#fff':'#13313d'};border:${m.from==='depot'?'0':'1px solid #e3eaee'};border-radius:14px;padding:8px 11px;font-size:14px;white-space:pre-wrap;word-break:break-word">${esc(m.text)}<div style="font-size:11px;opacity:.7;margin-top:3px;text-align:right">${m.from==='hq'?esc(m.by||'Head office')+' · ':''}${tm(m.time)}${m.from==='depot'&&m.read?' · ✓✓ seen':''}<\/div><\/div>`).join(''):'<div class="hint" style="text-align:center;margin:auto">No messages yet. Write to head office here.<\/div>';L.scrollTop=L.scrollHeight}
+async function dodChatRead(){const un=DOD.msgs.filter(m=>m.from==='hq'&&!m.read);if(!un.length)return;un.forEach(m=>m.read=new Date().toISOString());dodChatBtn(0);
+  try{if(dodDemo()){const L=dodLS('dodChat')||[];L.forEach(m=>{if(m.from==='hq'&&!m.read)m.read=new Date().toISOString()});dodLS('dodChat',L)}else await gdApi('chat_read')}catch(e){}}
+setTimeout(()=>dodHb(),6000);
 </script></body>
 </html>
