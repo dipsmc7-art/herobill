@@ -1,6 +1,6 @@
 {
-  "name": "Depot Management",
-  "short_name": "Depot Mgmt",
+  "name": "Depot Operations Dynamics",
+  "short_name": "DOD",
   "description": "Route Wise Receivable, Collection Target and Target Customer Monitoring for depot managers",
   "lang": "en",
   "start_url": "./",
