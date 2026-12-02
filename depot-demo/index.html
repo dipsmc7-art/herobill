@@ -4963,6 +4963,24 @@ body.dmon #dmHome::after{content:'';position:absolute;z-index:-1;left:14px;right
 :is(#ctWrap,#tcWrap,#miWrap,#mcWrap) .tbl thead th{background:var(--tS)!important;color:color-mix(in srgb,var(--tA) 70%,#334)!important}
 
 #dmHome .dmst>div:first-child b.aurtxt{font-size:21px!important;padding-top:6px}
+/* ===== Glass upload tracker ===== */
+#dmHome .dmtrack{background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.28))!important;backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.75)!important;box-shadow:0 20px 50px #1b4a6218,inset 0 1px 0 rgba(255,255,255,.9)!important;position:relative;overflow:hidden}
+#dmHome .dmtrack::before{content:'';position:absolute;inset:-40% -10% auto auto;width:420px;height:260px;background:radial-gradient(closest-side,#9fd8ea66,transparent);pointer-events:none}
+#dmHome .dmtrack::after{content:'';position:absolute;inset:auto auto -50% -10%;width:420px;height:260px;background:radial-gradient(closest-side,#c9bff866,transparent);pointer-events:none}
+#dmHome .dmtrack>*{position:relative;z-index:1}
+#dmHome .tri{background:rgba(255,255,255,.45)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.8)!important;border-left:1px solid rgba(255,255,255,.8)!important;border-radius:16px!important;box-shadow:0 6px 18px #1b4a620d,inset 0 1px 0 #fff!important;position:relative;overflow:hidden;isolation:isolate;transition:transform .2s,box-shadow .2s}
+#dmHome .tri::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--trc)}
+#dmHome .tri::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--trs),transparent 55%);pointer-events:none;z-index:-1}
+#dmHome .tri.ok{--trc:#22c55e;--trs:rgba(34,197,94,.14)}
+#dmHome .tri.late{--trc:#f59e0b;--trs:rgba(245,158,11,.22)}
+#dmHome .tri.due{--trc:#38bdf8;--trs:rgba(56,189,248,.12)}
+#dmHome .tri.na{--trc:#cbd5e1;--trs:transparent}
+#dmHome .tri:hover{transform:translateY(-2px);box-shadow:0 12px 26px #1b4a621a,inset 0 1px 0 #fff!important}
+#dmHome .tri .tric{background:rgba(255,255,255,.7);border-radius:12px;width:34px;height:34px;display:grid;place-items:center;box-shadow:inset 0 0 0 1px #fff,0 3px 8px #1b4a6212}
+#dmHome .tri .pill{background:rgba(255,255,255,.65)!important;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.9)}
+#dmHome .tri.late .pill{color:#b45309!important}#dmHome .tri.ok .pill{color:#15803d!important}
+#dmHome .tri .btn.ghost{background:rgba(255,255,255,.6)!important;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.95)!important}
+#dmHome .trkey i.y{background:linear-gradient(90deg,#f59e0b,#fde68a)!important}#dmHome .trkey i.g{background:linear-gradient(90deg,#22c55e,#bbf7d0)!important}
 </style><script id="aurorajs">/* Aurora (demo): real mini charts on the home cards + count-up numbers */
 (function(){
 const NS='http://www.w3.org/2000/svg';const sum2=(a,f)=>a.reduce((s,x)=>s+(+f(x)||0),0);
