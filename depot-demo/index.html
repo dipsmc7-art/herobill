@@ -5124,6 +5124,9 @@ body.dfon{overflow:hidden}
 #dfOv .btn.primary{background:linear-gradient(135deg,#0f5d7a,#1d8fb0)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 8px 20px #1d8fb044}.dftw td:first-child{min-width:150px}
 </style><script id="dayflow">/* ===== Daily start flow (demo): upload → yesterday's review → set today's target ===== */
 const DF={busy:false};
+/* 'yesterday', or the weekday name when Friday sits in between (Saturday reviews Thursday) */
+const dfY=()=>{const yd=prevWorkDay(),t=new Date(todayISO()+'T12:00:00');t.setDate(t.getDate()-1);return iso(t)===yd?'yesterday':new Date(yd+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long'})};
+const dfYC=()=>{const y=dfY();return y[0].toUpperCase()+y.slice(1)};
 async function dfState(){const st=(await getKV('dfDay'))||{};return st.date===todayISO()?st:{date:todayISO()}}
 async function dfSave(st){await setKV('dfDay',st)}
 async function dfCheck(){if(DF.busy)return;DF.busy=true;try{
@@ -5137,7 +5140,7 @@ async function dfCheck(){if(DF.busy)return;DF.busy=true;try{
  }finally{DF.busy=false}}
 function dfClose(){const o=$('dfOv');if(o)o.remove();document.body.classList.remove('dfon')}
 function dfShell(step,body){let o=$('dfOv');if(!o){o=document.createElement('div');o.id='dfOv';document.body.appendChild(o)}document.body.classList.add('dfon');
-  const S3=[['1','Upload reports'],['2',"Yesterday's review"],['3',"Set today's target"]];
+  const S3=[['1','Upload reports'],['2',dfYC()+"'s review"],['3',"Set today's target"]];
   o.innerHTML=`<div class="dfp"><div class="dfh"><div><small>Start of day · ${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</small><b>${esc(S.cfg.depot||'Depot')} — let's start the day right</b></div>
     <div class="dfsteps">${S3.map(([n,l],i)=>`<span class="${i+1<step?'done':i+1===step?'on':''}"><i>${i+1<step?'✓':n}</i>${l}</span>`).join('<em></em>')}</div></div>
     <div class="dfb">${body}</div></div>`;return o}
@@ -5147,8 +5150,8 @@ function dfUploads(items){const yd=prevWorkDay();const by=k=>items.find(x=>x.k==
       <span class="dfst">${x.s==='ok'?'✅ Uploaded · '+esc(x.last):req?'⚠️ Required before you continue':x.s==='late'?'🚩 Older than a month — please update':'Optional'}</span></div>
       <button class="btn ${x.s==='ok'?'ghost':req?'primary':'ghost'}" data-dfup="${x.k}">${x.s==='ok'?'⬆ Replace':'⬆ Upload'}</button></div>`;
   const need=['dac','recv'].filter(k=>by(k).s!=='ok').length;
-  const o=dfShell(1,`<p class="dflead">Before anything else, upload today's reports. Once both required reports are in, you'll see how yesterday went.</p>
-    <div class="dfus">${card(by('dac'),1,`Collection for ${fmtDate(yd)} (yesterday)`)}${card(by('recv'),1,"Today's receivable / dues")}${card(by('cust'),0,'Monthly — addresses & mobiles')}</div>
+  const o=dfShell(1,`<p class="dflead">Before anything else, upload today's reports. Once both required reports are in, you'll see how ${dfY()} went.</p>
+    <div class="dfus">${card(by('dac'),1,`Collection for ${fmtDate(yd)} (${dfY()})`)}${card(by('recv'),1,"Today's receivable / dues")}${card(by('cust'),0,'Monthly — addresses & mobiles')}</div>
     <div class="dff"><span>${need?`${need} required report${need>1?'s':''} left`:'All set'}</span><button class="btn primary" id="dfNext" ${need?'disabled':''}>Continue →</button></div><input type="file" id="dfFile" hidden>`);
   const acc={recv:'.csv,.xlsx,.xls,.txt',dac:'.csv,.xlsx,.xls',cust:'.csv,.xlsx,.xls,.txt'};
   o.querySelectorAll('[data-dfup]').forEach(b=>b.onclick=()=>{const k=b.dataset.dfup,f=$('dfFile');f.accept=acc[k];f.onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;b.disabled=true;b.textContent='Uploading…';try{await trUpload(k,fs)}finally{setTimeout(dfCheck,300)}};f.click()});
@@ -5167,15 +5170,15 @@ async function dfReview(){const today=todayISO(),yd=prevWorkDay(today);const t2=
   const low=rows.filter(x=>x.p!=null&&x.p<80),good=rows.filter(x=>x.p!=null&&x.p>=100),noT=rows.filter(x=>x.p==null&&x.a>0);
   const ins=[];
   if(!T)ins.push(['warn','📝',`No target was set for ${fmtDate(yd)}`,'Without a target nobody knows the day\'s plan. Today\'s target comes next — set it before routes start.']);
-  else ins.push([P>=100?'good':P>=80?'warn':'bad',P>=100?'🏆':P>=80?'👍':'📉',`Depot achieved ${P.toFixed(0)}% of yesterday's target`,`${csN(tA)} collected against ${csN(tT)} · ${tA>=tT?'+':'−'}${csN(Math.abs(tA-tT))}`]);
+  else ins.push([P>=100?'good':P>=80?'warn':'bad',P>=100?'🏆':P>=80?'👍':'📉',`Depot achieved ${P.toFixed(0)}% of ${dfY()}'s target`,`${csN(tA)} collected against ${csN(tT)} · ${tA>=tT?'+':'−'}${csN(Math.abs(tA-tT))}`]);
   if(low.length)ins.push(['bad','🚨',`${low.length} route${low.length>1?'s':''} below 80%`,low.slice(0,5).map(x=>`${esc(x.r)} (${esc(x.sa||'no SA')}) ${x.p.toFixed(0)}%`).join(' · ')+' — talk to these SAs before they leave today.']);
   if(good.length)ins.push(['good','✅',`${good.length} route${good.length>1?'s':''} in good position (100%+)`,good.slice(-5).reverse().map(x=>`${esc(x.r)} ${x.p.toFixed(0)}%`).join(' · ')]);
   if(noT.length)ins.push(['warn','❔',`${noT.length} route${noT.length>1?'s':''} collected without a target`,noT.map(x=>esc(x.r)).slice(0,5).join(' · ')]);
-  if(tA){const sp=tS/tA*100;ins.push([sp>=70?'good':sp>=50?'warn':'bad','🧑‍💼',`SA collected ${sp.toFixed(0)}% of yesterday's money`,sp>=70?'Healthy — SAs are doing the collection.':'Too much is collected by MIOs; push SAs to collect shop by shop.'])}
+  if(tA){const sp=tS/tA*100;ins.push([sp>=70?'good':sp>=50?'warn':'bad','🧑‍💼',`SA collected ${sp.toFixed(0)}% of ${dfY()}'s money`,sp>=70?'Healthy — SAs are doing the collection.':'Too much is collected by MIOs; push SAs to collect shop by shop.'])}
   if(outT)ins.push([over/outT>.3?'bad':over/outT>.15?'warn':'good','⏳',`Dues: ${csN(outT)} outstanding, ${(over/outT*100).toFixed(0)}% over 44 days`,list.filter(x=>x.over>0).sort((a,b)=>b.over-a.over).slice(0,3).map(x=>`${esc(x.route)} ${csK(x.over)} old`).join(' · ')||'No old dues.']);
-  if(tg){const ok=tT>=need;ins.push([ok?'good':'bad','🎯',`Is the target enough? ${ok?'Yes':'No'}`,`To reach this month's ${csK(tg)} you need ${csN(need)} per working day (${left} left). Yesterday's target was ${csN(tT)}${avg7?`, last 7 days averaged ${csN(avg7)}`:''}. ${ok?'Keep today\'s target at this level or higher.':`Set today's target at least ${csN(need)}.`}`])}
+  if(tg){const ok=tT>=need;ins.push([ok?'good':'bad','🎯',`Is the target enough? ${ok?'Yes':'No'}`,`To reach this month's ${csK(tg)} you need ${csN(need)} per working day (${left} left). ${dfYC()}'s target was ${csN(tT)}${avg7?`, last 7 days averaged ${csN(avg7)}`:''}. ${ok?'Keep today\'s target at this level or higher.':`Set today's target at least ${csN(need)}.`}`])}
   else ins.push(['warn','🎯','No monthly target set','Set the month\'s collection target on the home page so the app can tell whether daily targets are enough.']);
-  const o=dfShell(2,`<div class="dfk"><div><span>Yesterday · ${fmtDate(yd)}</span><b>${csK(tA)}</b><small>collected</small></div><div><span>Target</span><b>${T?csK(tT):'—'}</b><small>${T?'set for the day':'not set'}</small></div>
+  const o=dfShell(2,`<div class="dfk"><div><span>${dfYC()} · ${fmtDate(yd)}</span><b>${csK(tA)}</b><small>collected</small></div><div><span>Target</span><b>${T?csK(tT):'—'}</b><small>${T?'set for the day':'not set'}</small></div>
       <div class="${tone(P)}"><span>Achieved</span><b>${P==null?'—':P.toFixed(0)+'%'}</b><small>of target</small></div><div><span>Needed per day</span><b>${need?csK(need):'—'}</b><small>${tg?left+' working days left':'no monthly target'}</small></div></div>
     <div class="dfgrid"><div class="dfins">${ins.map(([lv,ic,t,d])=>`<div class="dfi ${lv}"><i>${ic}</i><div><b>${t}</b><small>${d}</small></div></div>`).join('')}</div>
       <div class="dftw"><table><thead><tr><th>Route</th><th>SA</th><th class="r">Target</th><th class="r">Achieved</th><th class="r">%</th><th class="r">Old dues</th></tr></thead><tbody>
@@ -5184,7 +5187,7 @@ async function dfReview(){const today=todayISO(),yd=prevWorkDay(today);const t2=
   $('dfGo').onclick=async()=>{const st=await dfState();st.reviewed=true;await dfSave(st);dfClose();CT.date=todayISO();ctOpen('set')}}
 /* ---- step 3 reminder (came back home without setting the target) ---- */
 function dfTarget(){dfShell(3,`<div class="dfone"><div class="dfbig">🎯</div><b>Today's collection target is not set yet</b><p>Set it now so every SA knows the day's plan. The other tools open right after.</p>
-    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" id="dfBack">← Yesterday's review</button><button class="btn primary" id="dfSetT">🎯 Set today's target</button></div></div>`);
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" id="dfBack">← ${dfYC()}'s review</button><button class="btn primary" id="dfSetT">🎯 Set today's target</button></div></div>`);
   $('dfSetT').onclick=()=>{dfClose();CT.date=todayISO();ctOpen('set')};
   $('dfBack').onclick=async()=>{const st=await dfState();st.reviewed=false;await dfSave(st);dfCheck()}}
 /* hooks */
