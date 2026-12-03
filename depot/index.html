@@ -859,7 +859,7 @@ html.opas .hbonly{display:none!important}html:not(.opas) .opasonly{display:none!
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Depot Operations Dynamics">
-<style id="mipendcss">.mipend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;margin:0 0 12px;border-radius:14px;background:#fff7e6;border:1px solid #f6d38a;color:#7c4a03}.mipend .muted{font-size:12px;margin-top:3px}</style></head>
+<style id="mipendcss">.mipend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;margin:0 0 12px;border-radius:14px;background:#fff7e6;border:1px solid #f6d38a;color:#7c4a03}.mipend .muted{font-size:12px;margin-top:3px}</style><style id="ctzcss">.ctzr{margin-top:6px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}.ctzr select,.ctzr input{width:210px;max-width:100%;font-size:12px;padding:5px 7px;border-radius:8px;border:1px solid #f0b54a;background:#fffaf0}.ctzr.bad select,.ctzr.bad input{border-color:#dc2626;box-shadow:0 0 0 3px #dc262622;background:#fff1f1}tr.ctz td{background:#fffbf2}</style></head>
 <body>
 <script>/* OPAS edition: Hero Bill functions hidden. Set to false to bring them back. */
 const OPAS=true;if(OPAS)document.documentElement.classList.add('opas');</script>
@@ -2596,8 +2596,11 @@ const done=H.filter(x=>x.has).slice(-5);const today=todayISO();
   return out}
 
 /* ---------- set target ---------- */
+const CT_ZR=['Same SA — target given on another territory','SA vacant / on leave','No collectable due (not yet due)','Market closed / local holiday','Dispute / legal case'];
+/* a territory needs a reason when it has dues and is 0 while it was typed as 0, or another territory of the same route has a target */
+function ctNeedZ(q,x){const v=+CT.inputs[q.code]||0;if(v>0||!(q.out>0))return false;if(String(CT.inputs[q.code]).trim()==='0')return true;return !!x&&x.tl.some(o=>o.code!==q.code&&(+CT.inputs[o.code]||0)>0)}
 async function ctSet(){const P=$('ctPage');const today=todayISO();CT.date=CT.date&&CT.date>=today?CT.date:today;
-  const {list,t2,rep}=await ctOutstanding();const saved=S.ctTargets[CT.date];CT.inputs={};
+  const {list,t2,rep}=await ctOutstanding();const saved=S.ctTargets[CT.date];CT.inputs={};CT.zr={};if(saved&&saved.zero)for(const [c,z] of Object.entries(saved.zero))CT.zr[c]=z.reason;
   const avg7={},tavg={};const days=Object.keys(S.ctColl).sort().slice(-7);for(const d of days){const A=ctAchieved(t2,d);for(const [r,a] of Object.entries(A))avg7[r]=(avg7[r]||0)+a.total/days.length;for(const [t,c] of Object.entries(S.ctColl[d]||{}))tavg[t]=(tavg[t]||0)+(+c.total||0)/days.length}
   /* territory inputs; an old route-only target is split by each territory's share of the dues */
   for(const x of list){const sv=saved&&saved.routes[x.route];for(const q of x.tl){let v='';if(sv&&sv.terrT&&sv.terrT[q.code])v=sv.terrT[q.code].target;else if(sv&&!sv.terrT&&sv.target)v=Math.round(sv.target*(x.out?q.out/x.out:1/x.tl.length)/100)*100||'';CT.inputs[q.code]=v}}
@@ -2614,23 +2617,31 @@ async function ctSet(){const P=$('ctPage');const today=todayISO();CT.date=CT.dat
       <td class="num">${x.over?`<span style="color:var(--bad)">${tk(x.over)}</span>`:'—'}</td><td class="num">${avg7[x.route]?tk(avg7[x.route]):'—'}</td><td class="num"><b data-rt>—</b><div class="hint">auto · sum of territories</div></td><td class="num" data-pc></td><td class="num" data-dc></td></tr>
       ${x.tl.map(q=>`<tr class="cttr" data-t="${esc(q.code)}" data-of="${esc(x.route)}"><td><span class="cttc">↳ ${esc(q.code)}</span></td><td class="hint">${esc(q.mio||'')}</td><td class="num">${q.chem||'—'}</td><td class="num">${q.inv||'—'}</td><td class="num">${q.out?tk(q.out):'—'}</td>
         <td class="num">${q.over?`<span style="color:var(--bad)">${tk(q.over)}</span>`:'—'}</td><td class="num">${tavg[q.code]?tk(tavg[q.code]):'—'}</td>
-        <td class="num"><input class="ctin" type="number" min="0" step="100" data-ti="${esc(q.code)}" value="${CT.inputs[q.code]}"></td><td class="num" data-pc></td><td class="num" data-dc></td></tr>`).join('')}`).join('')}</tbody>
+        <td class="num"><input class="ctin" type="number" min="0" step="100" data-ti="${esc(q.code)}" value="${CT.inputs[q.code]}"><div class="ctzr" data-zr="${esc(q.code)}" hidden><select data-zs><option value="">Why 0? — choose *</option>${CT_ZR.map(r=>`<option>${esc(r)}</option>`).join('')}<option value="__o">Other — write the reason</option></select><input data-zt type="text" maxlength="80" placeholder="Write the reason *" hidden></div></td><td class="num" data-pc></td><td class="num" data-dc></td></tr>`).join('')}`).join('')}</tbody>
     <tfoot><tr><td colspan="4"><b>Total</b></td><td class="num"><b>${tk(sum(list,x=>x.out))}</b></td><td class="num">${tk(sum(list,x=>x.over))}</td><td></td><td class="num"><b id="ctTot"></b></td><td class="num" id="ctTotP"></td><td class="num" id="ctTotD"></td></tr></tfoot></table></div></div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn primary" id="ctSave">💾 Save target for ${fmtDate(CT.date)}</button></div>`;
   const by=new Map(list.map(x=>[x.route,x]));const tq=new Map();list.forEach(x=>x.tl.forEach(q=>tq.set(q.code,q)));
   const dcell=(c,v,o)=>{const dd=v&&o?Math.ceil(o/v):null;c.innerHTML=dd==null?'—':`<span class="${dd>left?'ctlate':''}">${dd} day${dd>1?'s':''}</span>`};
   const rtT=x=>sum(x.tl,q=>+CT.inputs[q.code]||0);
-  const upd=()=>{let T=0;P.querySelectorAll('tr[data-t]').forEach(tr=>{const q=tq.get(tr.dataset.t),v=+CT.inputs[q.code]||0;tr.querySelector('[data-pc]').textContent=pc(v,q.out);dcell(tr.querySelector('[data-dc]'),v,q.out)});
+  const upd=()=>{let T=0;P.querySelectorAll('tr[data-t]').forEach(tr=>{const q=tq.get(tr.dataset.t),v=+CT.inputs[q.code]||0;const zb=tr.querySelector('[data-zr]');if(zb){const nz=ctNeedZ(q,by.get(tr.dataset.of));zb.hidden=!nz;tr.classList.toggle('ctz',nz)}tr.querySelector('[data-pc]').textContent=pc(v,q.out);dcell(tr.querySelector('[data-dc]'),v,q.out)});
     P.querySelectorAll('tr[data-r]').forEach(tr=>{const x=by.get(tr.dataset.r),v=rtT(x);T+=v;tr.querySelector('[data-rt]').textContent=v?tk(v):'—';tr.querySelector('[data-pc]').textContent=pc(v,x.out);dcell(tr.querySelector('[data-dc]'),v,x.out)});
     const O=sum(list,x=>x.out);$('ctTot').textContent=tk(T);$('ctTotP').textContent=T&&O?pct(T,O).toFixed(1)+'%':'';$('ctTotD').textContent=T&&O?Math.ceil(O/T)+' days':''};
   const fill=f=>{tq.forEach(q=>{const v=f(q);CT.inputs[q.code]=v>0?Math.round(v/100)*100:''});P.querySelectorAll('[data-ti]').forEach(i=>i.value=CT.inputs[i.dataset.ti]);upd()};
   P.querySelectorAll('[data-ti]').forEach(i=>i.oninput=()=>{CT.inputs[i.dataset.ti]=i.value;upd()});
+  P.querySelectorAll('[data-zr]').forEach(b=>{const c=b.dataset.zr,sl=b.querySelector('[data-zs]'),tx=b.querySelector('[data-zt]'),cur=CT.zr[c]||'';
+    if(cur){if(CT_ZR.includes(cur))sl.value=cur;else{sl.value='__o';tx.hidden=false;tx.value=cur}}
+    sl.onchange=()=>{tx.hidden=sl.value!=='__o';CT.zr[c]=sl.value==='__o'?tx.value.trim():sl.value;b.classList.remove('bad');if(!tx.hidden)tx.focus()};
+    tx.oninput=()=>{CT.zr[c]=tx.value.replace(/[;:,]/g,' ').trim();b.classList.remove('bad')}});
   $('ctFillP').onclick=()=>{const p=+$('ctPct').value;if(!(p>0)){toast('Enter a %');return}fill(q=>q.out*p/100)};
   $('ctFillM').onclick=()=>fill(q=>q.out/left);$('ctFill7').onclick=()=>fill(q=>tavg[q.code]||0);$('ctClr').onclick=()=>fill(()=>0);
   $('ctD').onchange=e=>{if(e.target.value<today){toast('Targets can only be set for today or later');e.target.value=CT.date;return}CT.date=e.target.value;ctSet()};
   $('ctSave').onclick=()=>{const routes={};for(const x of list){const terrT={};for(const q of x.tl){const v=+CT.inputs[q.code]||0;if(v>0)terrT[q.code]={target:Math.round(v),out:Math.round(q.out),over:Math.round(q.over),chem:q.chem,inv:q.inv,mio:q.mio||''}}
       const v=sum(Object.values(terrT),t=>t.target);if(v>0)routes[x.route]={target:v,out:Math.round(x.out),over:Math.round(x.over),chem:x.chem,inv:x.inv,sa:x.sa,terrs:x.terrs,terrT}}
     if(!Object.keys(routes).length){toast('Enter at least one territory target');return}
+    const zero={},miss=[];for(const x of list)for(const q of x.tl)if(ctNeedZ(q,x)){const r=(CT.zr[q.code]||'').trim();if(!r)miss.push(q.code);else zero[q.code]={route:x.route,reason:r,out:Math.round(q.out),mio:q.mio||''}}
+    if(miss.length){P.querySelectorAll('[data-zr]').forEach(b=>b.classList.toggle('bad',miss.includes(b.dataset.zr)));const f=P.querySelector('.ctzr.bad');if(f)f.scrollIntoView({block:'center',behavior:'smooth'});
+      toast(`Write why ${miss.length} territor${miss.length>1?'ies are':'y is'} 0: ${miss.slice(0,4).join(', ')}${miss.length>4?'…':''}`);return}
+    CT.zeroSave=zero;
     ctConfirm({routes,list,avg7,left,rep,days:days.length})};
   upd()}
 
@@ -2693,16 +2704,19 @@ function ctConfirm({routes,list,avg7,left,rep,days}){
     ${slow.length?`<div class="ctnote"><b>🐢 Slow routes</b> — need more than ${left} days at this target:<br>${slow.slice(0,6).map(x=>`${esc(x.r)} <span class="muted">(${esc(x.sa||'no SA')})</span>: <b>${x.dtc} days</b> · try ${tk(Math.ceil(x.out/left/100)*100)}/day`).join('<br>')}${slow.length>6?`<br>+${slow.length-6} more`:''}</div>`:''}
     ${stretch.length?`<div class="ctnote"><b>💪 Stretch targets</b> — more than 1.5× the recent average:<br>${stretch.slice(0,5).map(x=>`${esc(x.r)}: ${tk(x.target)} vs ${tk(x.avg)}/day`).join('<br>')}</div>`:''}
     ${untargeted.length?`<div class="ctnote"><b>📝 No target</b> for ${untargeted.length} route(s) holding ${tk(sum(untargeted,x=>x.out))}: ${untargeted.slice(0,5).map(x=>esc(x.route)).join(', ')}${untargeted.length>5?'…':''}</div>`:''}
+    ${Object.keys(CT.zeroSave||{}).length?`<div class="ctnote"><b>0️⃣ Territories at 0</b> — reason given:<br>${Object.entries(CT.zeroSave).slice(0,8).map(([c,z])=>`${esc(c)} <span class="muted">(${esc(z.route)} · due ${tk(z.out)})</span>: <b>${esc(z.reason)}</b>`).join('<br>')}${Object.keys(CT.zeroSave).length>8?`<br>+${Object.keys(CT.zeroSave).length-8} more`:''}</div>`:''}
     ${fast.length?`<div class="ctnote g">✅ ${fast.length} route(s) clear within the month at this target.</div>`:''}`,
     [{l:'Back to edit'},{l:'Save only',cls:'ghost',fn:async()=>{await ctSaveT(routes,rep,false);CT.page='overview';ctRender();return true}},
      {l:'📤 Save & share with central team',cls:'primary',fn:async()=>{const date=CT.date;await ctSaveT(routes,rep,true);const msg=ctTargetMsg(R,{T,O,OV,chem,left,daysAll,monthEnd,A7,untargeted});
        const r=await ctPush(date,'target');ctShared(date,r,msg);return false}}]);
   $('ovPanel').classList.add('wide')}
-async function ctSaveT(routes,rep,share){const prev=S.ctTargets[CT.date]||{};S.ctTargets[CT.date]={date:CT.date,at:Date.now(),routes,rep:rep?rep.fileName:'',share:share||prev.share||false,sync:{...(prev.sync||{}),target:null}};await setKV('ctTargets',S.ctTargets);
+async function ctSaveT(routes,rep,share){const prev=S.ctTargets[CT.date]||{};S.ctTargets[CT.date]={date:CT.date,at:Date.now(),routes,zero:CT.zeroSave||{},rep:rep?rep.fileName:'',share:share||prev.share||false,sync:{...(prev.sync||{}),target:null}};await setKV('ctTargets',S.ctTargets);
   toast(`Target saved for ${fmtDate(CT.date)} · ${tk(sum(Object.values(routes),x=>x.target))}`)}
 /* ---------- share with the central distribution team (head-office Drive → read by DIP) ---------- */
 async function ctPush(date,kind){const T=S.ctTargets[date];if(!T)return {ok:false,error:'No target'};
-  let routes;if(kind==='target')routes=Object.entries(T.routes).map(([r,x])=>({route:r,sa:x.sa||'',target:x.target,out:x.out||0,over:x.over||0,chem:x.chem||0,inv:x.inv||0,terr:Object.entries(x.terrT||{}).map(([c,y])=>c+':'+y.target).join(';'),terrs:Object.entries(x.terrT||{}).map(([c,y])=>({code:c,mio:y.mio||'',target:y.target,out:y.out||0,over:y.over||0,chem:y.chem||0,inv:y.inv||0}))}));
+  let routes;if(kind==='target'){const Z=T.zero||{},zOf=r=>Object.entries(Z).filter(([c,z])=>z.route===r);
+    routes=Object.entries(T.routes).map(([r,x])=>({route:r,sa:x.sa||'',target:x.target,out:x.out||0,over:x.over||0,chem:x.chem||0,inv:x.inv||0,terr:[...Object.entries(x.terrT||{}).map(([c,y])=>c+':'+y.target),...zOf(r).map(([c,z])=>c+':0:'+z.reason)].join(';'),terrs:[...Object.entries(x.terrT||{}).map(([c,y])=>({code:c,mio:y.mio||'',target:y.target,out:y.out||0,over:y.over||0,chem:y.chem||0,inv:y.inv||0})),...zOf(r).map(([c,z])=>({code:c,mio:z.mio||'',target:0,reason:z.reason,out:z.out||0}))]}));
+    for(const r of new Set(Object.values(Z).map(z=>z.route)))if(!T.routes[r])routes.push({route:r,sa:'',target:0,out:sum(zOf(r),([c,z])=>z.out||0),over:0,chem:0,inv:0,terr:zOf(r).map(([c,z])=>c+':0:'+z.reason).join(';'),terrs:zOf(r).map(([c,z])=>({code:c,mio:z.mio||'',target:0,reason:z.reason,out:z.out||0}))})}
   else{const t2=await ctRouteMaster();const A=ctAchieved(t2,date);const CD=S.ctColl[date]||{};routes=Object.entries(A).map(([r,a])=>({route:r,sa:a.da||((T.routes[r]||{}).sa)||'',ach:Math.round(a.total),sa_c:Math.round(a.sa),mio_c:Math.round(a.mio),terrs:Object.entries(CD).filter(([k,c])=>ctRouteOf(t2,k,c.route)===r).map(([k,c])=>({code:k,ach:Math.round(+c.total||0),sa_c:Math.round(+c.sa||0),mio_c:Math.round(+c.mio||0)}))}))}
   const payload={depot:S.cfg.depot,date,kind,routes,total:kind==='target'?sum(routes,x=>x.target):sum(routes,x=>x.ach),savedAt:new Date(T.at).toISOString()};
   let res;try{if(!gdReady())throw new Error('Head-office link is not set in this file');const j=await gdApi('ct',{kind,date,payload});if(!j.rows&&j.rows!==0)throw new Error('Central script needs the v3 update');res={ok:true,at:Date.now(),rows:j.rows,sheet:j.sheet}}
@@ -3173,7 +3187,7 @@ function lgAnimBind(){AN_PREV.forEach(s=>s());AN_PREV=[];
 
 /* ---------- What's new (smart): only updates this PC hasn't seen, one feature per step, "Show me" takes you there.
    For every release add a NEW entry at the TOP of DM_WN. Item: [icon, title, text, action, flag]; action = cs|plan|mi|inv|rw|ct|tc|''; flag 'mi' = only when MI is on. ---------- */
-const DM_WN=[{v:'2026-12-02c',d:'2 Dec 2026',items:[['🔍','Market investigation: submit part of the report','When the target customer list is long you can now submit the lines you have filled. The rest are flagged 🚩 pending; head office sees them as pending. Fill them later and submit again — the report at head office is replaced with the complete one.','ct']]},{v:'2026-12-03',d:'3 Dec 2026',items:[['🌅','Start of the day, step by step','From today, the first time you open the app each day: 1) upload the DA Collection report and the Receivable report, 2) see how yesterday went — target vs collection, routes behind, dues and whether the target is enough, 3) set today\'s collection target. After that all tools open as usual.','ct']]},{v:'2026-12-02b',d:'2 Dec 2026',items:[['🎨','A fresh new look','New colours, cleaner cards with live mini charts for each tool, and smoother screens — everything works the same way.','ct'],['💬','Chat with head office','Use the 💬 Head office button (bottom right) to message head office; their replies pop up here.','ct']]},{v:'2026-12-02',d:'2 Dec 2026',items:[
+const DM_WN=[{v:'2026-12-03b',d:'3 Dec 2026',items:[['0️⃣','Territory at 0 needs a reason','When setting the collection target, a territory with dues that is left at 0 (or typed 0 while another territory of the same route has a target) now asks why. Choose a reason or write one — the target cannot be saved without it. Head office sees the reason.','ct']]},{v:'2026-12-02c',d:'2 Dec 2026',items:[['🔍','Market investigation: submit part of the report','When the target customer list is long you can now submit the lines you have filled. The rest are flagged 🚩 pending; head office sees them as pending. Fill them later and submit again — the report at head office is replaced with the complete one.','ct']]},{v:'2026-12-03',d:'3 Dec 2026',items:[['🌅','Start of the day, step by step','From today, the first time you open the app each day: 1) upload the DA Collection report and the Receivable report, 2) see how yesterday went — target vs collection, routes behind, dues and whether the target is enough, 3) set today\'s collection target. After that all tools open as usual.','ct']]},{v:'2026-12-02b',d:'2 Dec 2026',items:[['🎨','A fresh new look','New colours, cleaner cards with live mini charts for each tool, and smoother screens — everything works the same way.','ct'],['💬','Chat with head office','Use the 💬 Head office button (bottom right) to message head office; their replies pop up here.','ct']]},{v:'2026-12-02',d:'2 Dec 2026',items:[
   ['🎯','Collection target by territory','Set the target for each territory — every route’s target adds up by itself. Results by day show each territory under its route.','ct']]},
   {v:'2026-11-30b',d:'30 Nov 2026',items:[
   ['🗺️','Market visits is live','Plan the month’s visits, tick the customers you visited, record targeted customers and new-customer checks, keep a fare chart, then submit the bill with the visit report to head office.','inv'],
