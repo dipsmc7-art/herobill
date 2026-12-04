@@ -3647,7 +3647,7 @@ async function miReport(){const P=$('miPage');if(MI.cur){const c=MI.data.cases.f
       return `<button class="micase" data-case="${esc(c.id)}"><div><b>${esc(c.id)}</b><span class="pill ${st[1]}">${st[0]}</span></div>
         <div class="muted">${new Date(c.created).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · ${c.lines.length} invoices · ${new Set(c.lines.map(l=>l.code)).size} customers · ${tk(sum(c.lines,l=>l.sys))}</div>
         <div class="muted">${esc(c.routes.join(', '))}</div><div class="muted">${esc(c.filter)}</div>
-        <div class="mipb"><i style="width:${(d/c.lines.length*100).toFixed(0)}%"></i></div><div class="muted">${d} of ${c.lines.length} lines filled${d<c.lines.length&&miSubd(c)?` · <b style="color:#b45309">🚩 ${c.lines.length-d} pending</b>`:''}</div></button>`}).join('')}</div>`
+        <div class="mipb"><i style="width:${(d/c.lines.length*100).toFixed(0)}%"></i></div>${c.fromHQ?'<div style="font-size:11.5px;font-weight:700;color:#1d4ed8">📌 From head office</div>':''}<div class="muted">${d} of ${c.lines.length} lines filled${d<c.lines.length&&miSubd(c)?` · <b style="color:#b45309">🚩 ${c.lines.length-d} pending</b>`:''}</div></button>`}).join('')}</div>`
     :'<div class="miempty">No investigations yet. Start from <b>Send for investigation</b>.</div>';
   P.querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>{MI.cur=b.dataset.case;const c=MI.data.cases.find(x=>x.id===MI.cur);c.view=miSubd(c)?'summary':'edit';miRender()})}
 function miEdit(c){const P=$('miPage');const F=miFinds();const groups=[...new Set(c.lines.map(l=>l.route))];const done=c.lines.filter(miDone).length;
@@ -4975,5 +4975,28 @@ function dfTarget(){dfShell(3,`<div class="dfone"><div class="dfbig">🎯</div><
 {const _show=dmShow;dmShow=function(){const r=_show.apply(this,arguments);setTimeout(dfCheck,350);return r}}
 {const _save=ctSaveT;ctSaveT=async function(){const r=await _save.apply(this,arguments);if(CT.date===todayISO()){const st=await dfState();if(st.reviewed&&!st.done){st.done=true;await dfSave(st);toast('✅ Day started — all tools are open now')}}return r}}
 setTimeout(()=>{try{if(!$('dmHome').hidden)dfCheck()}catch(e){}},1500);
+</script><script id="hqinbox">/* ===== Target customers sent by head office (Risk benefit analysis) → this depot's market investigation list ===== */
+const HQI={at:0,busy:false};
+const hqiKey=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/distributioncent(er|re)$/,'').replace(/depot$/,'');
+async function hqiCheck(force){if(HQI.busy||(!force&&Date.now()-HQI.at<(typeof dodDemo==='function'&&dodDemo()?20000:300000)))return;HQI.busy=true;HQI.at=Date.now();
+  try{const dh=document.getElementById('dmHome');if(!document.body.classList.contains('dmon')&&!(dh&&!dh.hidden)){HQI.at=0;return}
+    let L=[];const demo=typeof dodDemo==='function'&&dodDemo();
+    if(demo)L=(dodLS('dodHQAssign')||[]).filter(x=>hqiKey(x.depot)===hqiKey(S.cfg.depot||'Model'));
+    else{if(typeof gdReady!=='function'||!gdReady()||!S.cfg||!S.cfg.depot)return;try{L=(await gdApi('mi_inbox')).rows||[]}catch(e){return}}
+    if(!L.length)return;await miLoad();const seen=new Set((await getKV('hqiSeen'))||[]);const add=[];
+    for(const x of L){const c=x.case;if(!c||!c.id||seen.has(c.id))continue;seen.add(c.id);
+      if(!MI.data.cases.some(k=>k.id===c.id)){c.status='sent';c.fromHQ=true;c.created=c.created||x.created;MI.data.cases.unshift(c);add.push({...c,by:x.by})}}
+    await setKV('hqiSeen',[...seen].slice(-300));if(add.length)await miSave();
+    const ids=L.map(x=>x.id);
+    if(demo){const A=dodLS('dodHQAssign')||[];A.forEach(x=>{if(ids.includes(x.id)&&!x.ack)x.ack=new Date().toISOString()});dodLS('dodHQAssign',A)}else gdApi('mi_ack',{ids}).catch(()=>{});
+    if(add.length)hqiPopup(add)}
+  finally{HQI.busy=false}}
+function hqiPopup(add){const n=sum(add,c=>new Set(c.lines.map(l=>l.code)).size),amt=sum(add,c=>sum(c.lines,l=>l.sys));
+  modal('📌 Head office sent customers to investigate',`<p style="margin:0 0 10px">Head office checked the dues and needs these verified in the market:</p>
+    ${add.map(c=>`<div style="border:1px solid #f6d38a;background:#fff8ea;border-radius:12px;padding:10px 12px;margin-bottom:8px"><b>${esc(c.id)}</b> · territory <b>${esc(c.terr||'')}</b> ${c.route?`(${esc(c.route)})`:''}<br>
+      ${new Set(c.lines.map(l=>l.code)).size} customer(s) · ${c.lines.length} invoice(s) · ${tk(sum(c.lines,l=>l.sys))}${c.note?`<div style="margin-top:6px;color:#7c4a03">💬 ${esc(c.note)}</div>`:''}</div>`).join('')}
+    <p class="hint" style="margin:6px 0 0">They are in <b>Market investigation → Share investigation report</b>. Visit, fill the actual dues and share the report back (${n} customer(s), ${tk(amt)} in all).</p>`,
+    [{l:'Later'},{l:'Open the list →',cls:'primary',fn:()=>{try{miOpen('report')}catch(e){}return true}}])}
+setTimeout(()=>hqiCheck(true),9000);setInterval(()=>hqiCheck(false),20000);
 </script></body>
 </html>
