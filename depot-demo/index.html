@@ -3715,7 +3715,7 @@ async function miPrintReport(c){let logo='';try{logo=(await dmRWApi()).logo()}ca
 async function miShare(c){if(!miSubd(c)){toast('Submit the report first');return}
   const payload={id:c.id,sent:c.created,lines:c.lines.map(l=>({route:l.route,sa:l.sa,terr:l.terr,mio:l.mio,code:l.code,name:l.name,ctype:l.ctype,market:l.market,invoice:l.invoice,days:l.days,sys:l.sys,act:miDone(l)?+l.act||0:'',col:miDone(l)?+l.col||0:0,by:l.by||'',method:l.method||'',finding:miDone(l)?l.finding:'🚩 Pending - not verified yet',remarks:l.remarks||''})),pending:c.lines.filter(l=>!miDone(l)).length};
   const b=$('miShare');b.disabled=true;b.textContent='Sending…';
-  try{if(typeof DEMO_TOKEN!=='undefined')await new Promise(r=>setTimeout(r,700));
+  try{if(typeof DEMO_TOKEN!=='undefined'){await new Promise(r=>setTimeout(r,700));try{const A=(dodLS('dodDemoMI')||[]).filter(x=>x.id!==payload.id);A.push({...payload,depot:'Model_Distribution_Center',pc:'PC-1',at:new Date().toISOString()});dodLS('dodDemoMI',A)}catch(e){}}
     else{if(!gdReady())throw new Error('This PC is not connected to the head office');const j=await gdApi('mi',{payload});if(!j.ok)throw new Error(/Unknown action/i.test(j.error||'')?'Head office needs script v8 for investigation reports':j.error)}
     const pn=c.lines.filter(l=>!miDone(l)).length;c.status=pn?'partshared':'shared';c.sharedAt=new Date().toISOString();await miSave();toast(pn?`✅ ${c.id} shared · 🚩 ${pn} line(s) pending`:`✅ ${c.id} shared with head office`);miRender()}
   catch(e){b.disabled=false;b.textContent='📤 Share with HQ';toast(e.message)}}
