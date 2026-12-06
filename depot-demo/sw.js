@@ -1,5 +1,5 @@
 /* Depot Operations Dynamics service worker — works offline; updates when you replace files on the server */
-const VERSION = 'aa1f287b59d1';
+const VERSION = 'e252774981f9';
 const SCOPE = new URL(self.registration.scope).pathname;
 const PREFIX = 'depotmgmt-' + SCOPE + '@';   /* each app (hero, depot, demos) keeps its own offline copy */
 const CACHE = PREFIX + VERSION;

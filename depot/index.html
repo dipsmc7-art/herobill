@@ -2528,9 +2528,11 @@ const ctRouteOf=(t2,terr,fallback)=>(t2[terr]&&t2[terr].route)||fallback||terr;
 /* current outstanding per route from the latest receivable report */
 async function ctOutstanding(){const t2=await ctRouteMaster();const L=await rwLatest().catch(()=>null);const routes=new Map();
   const get=(name)=>{let o=routes.get(name);if(!o){o={route:name,terrs:new Set(),out:0,chem:new Set(),inv:0,over:0,sa:'',tm:{}};routes.set(name,o)}return o};const tget=(o,t)=>o.tm[t]=o.tm[t]||{code:t,out:0,over:0,chem:new Set(),inv:0};
-  if(L)for(const r of L.rows){const amt=+r.recv||0;if(amt<=0)continue;const o=get(ctRouteOf(t2,r.route,r.route));o.terrs.add(r.route);o.out+=amt;o.chem.add(r.code);o.inv++;if((+r.days||0)>44)o.over+=amt;{const q=tget(o,r.route);q.out+=amt;q.chem.add(r.code);q.inv++;if((+r.days||0)>44)q.over+=amt;if(r.mio&&!q.mio)q.mio=r.mio}if(!o.sa&&t2[r.route])o.sa=t2[r.route].sa}
+  const mioN={};if(L)for(const r of L.rows){if(r.mio){const m=mioN[r.route]=mioN[r.route]||{};m[r.mio]=(m[r.mio]||0)+1}}
+  if(L)for(const r of L.rows){const amt=+r.recv||0;if(amt<=0)continue;const o=get(ctRouteOf(t2,r.route,r.route));o.terrs.add(r.route);o.out+=amt;o.chem.add(r.code);o.inv++;if((+r.days||0)>44)o.over+=amt;{const q=tget(o,r.route);q.out+=amt;q.chem.add(r.code);q.inv++;if((+r.days||0)>44)q.over+=amt;}if(!o.sa&&t2[r.route])o.sa=t2[r.route].sa}
   /* routes that only appear in the route master or collections still get a row */
   for(const [t,v] of Object.entries(t2)){const o=get(v.route);o.terrs.add(t);tget(o,t);if(!o.sa)o.sa=v.sa}
+  for(const o of routes.values())for(const q of Object.values(o.tm)){const m=mioN[q.code];if(m)q.mio=Object.entries(m).sort((x,y)=>y[1]-x[1])[0][0]}
   /* latest DA name from collections */
   const days=Object.keys(S.ctColl).sort();for(const d of days)for(const [t,c] of Object.entries(S.ctColl[d]))if(c.da){const o=routes.get(ctRouteOf(t2,t,c.route));if(o)o.da=c.da}
   return {rep:L&&L.rep,t2,list:[...routes.values()].map(o=>({...o,sa:o.da||o.sa||'',chem:o.chem.size,terrs:[...o.terrs],tl:Object.values(o.tm).map(q=>({...q,chem:q.chem.size})).sort((a,b)=>b.out-a.out)})).filter(o=>o.out>0||o.terrs.length).sort((a,b)=>b.out-a.out)}}
