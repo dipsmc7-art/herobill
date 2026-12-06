@@ -4567,12 +4567,17 @@ async function loadAll(){S.cfg={...DEF,...(await getKV('cfg')||{})};S.cfg.mgrPho
     d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(20,18,60,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;font-family:\'Hind Siliguri\',\'Ubuntu\',sans-serif';
     d.innerHTML='<div style="font-size:44px">🔄</div><div style="font-size:19px;font-weight:700">নতুন ভার্সন ইনস্টল হচ্ছে…</div><div style="opacity:.85;font-size:14px">Updating to the new version - the app restarts in a moment.<br>আপনার ডেটা নিরাপদ আছে (Your data is safe).</div><button id="pwaLockGo" style="margin-top:8px;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;background:#fff;color:#2e2a8f;display:none">আবার চেষ্টা (Restart now)</button>';
     document.body.appendChild(d);setTimeout(()=>{const b=document.getElementById('pwaLockGo');if(b){b.style.display='';b.onclick=()=>location.reload()}},8000)};
-  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+  navigator.serviceWorker.getRegistration().then(r0=>{const u=r0&&r0.active&&r0.active.scriptURL;return navigator.serviceWorker.register(u&&/\/sw\.js(\?v=[\w-]+)?$/.test(u)?u:'sw.js',{updateViaCache:'none'})}).then(reg=>{
     const force=w=>{if(!navigator.serviceWorker.controller)return;lock();w.postMessage('skipWaiting')};
     if(reg.waiting)force(reg.waiting);
     reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w){if(navigator.serviceWorker.controller)lock();w.addEventListener('statechange',()=>{if(w.state==='installed')force(w);if(w.state==='redundant'){const l=document.getElementById('pwaLock');if(l&&!reg.waiting&&!reg.installing)l.remove()}})}});
     const check=()=>reg.update().catch(()=>{});
     check();setInterval(check,15*60*1000);
+    /* fast auto-update: every 3 minutes read the live sw.js past every cache; if its version differs from the running one, install it at once */
+    const ver=()=>new Promise(res=>{const c=navigator.serviceWorker.controller;if(!c)return res('');const ch=new MessageChannel();const t=setTimeout(()=>res(''),3000);ch.port1.onmessage=e=>{clearTimeout(t);res(String(e.data||''))};try{c.postMessage('ver',[ch.port2])}catch(e){res('')}});
+    let fastBusy=false;const fast=async()=>{if(fastBusy||!navigator.onLine)return;fastBusy=true;try{const r=await fetch('sw.js?t='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/const VERSION = '([^']+)'/);const live=m&&m[1];const cur=await ver();
+      if(live&&cur&&live!==cur){reg.update().catch(()=>{});setTimeout(()=>{if(!reg.installing&&!reg.waiting)navigator.serviceWorker.register('sw.js?v='+live,{updateViaCache:'none'}).catch(()=>{})},4000)}}catch(e){}finally{fastBusy=false}};
+    setTimeout(fast,20000);setInterval(fast,3*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')fast()});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
     window.addEventListener('online',check);
   }).catch(()=>{});
