@@ -2523,7 +2523,7 @@ async function ctLoad(){S.ctColl=(await getKV('ctColl'))||{};S.ctTargets=(await 
 /* route master from Route Wise: territory → {route, sa} */
 async function ctRouteMaster(){const sets=await rwAll('settings').catch(()=>[]);const app=(sets.find(x=>x.key==='app')||{}).value||{};const RMs=app.routeMaster||{};const rsa=app.routeSA||{};
   const key=Object.keys(RMs).find(k=>rwNorm(k)===rwNorm(S.cfg.depot));const t2={};
-  for(const r of (key?RMs[key]:[]))for(const t of (r.terrs||[]))t2[t]={route:r.name,sa:rsa[t]||r.sa||''};return t2}
+  for(const r of (key?RMs[key]:[]))for(const t of (r.terrs||[]))t2[t]={route:r.name,sa:r.sa||rsa[t]||''};return t2}
 const ctRouteOf=(t2,terr,fallback)=>(t2[terr]&&t2[terr].route)||fallback||terr;
 /* current outstanding per route from the latest receivable report */
 async function ctOutstanding(){const t2=await ctRouteMaster();const L=await rwLatest().catch(()=>null);const routes=new Map();
@@ -2535,7 +2535,7 @@ async function ctOutstanding(){const t2=await ctRouteMaster();const L=await rwLa
   for(const o of routes.values())for(const q of Object.values(o.tm)){const m=mioN[q.code];if(m)q.mio=Object.entries(m).sort((x,y)=>y[1]-x[1])[0][0]}
   /* latest DA name from collections */
   const days=Object.keys(S.ctColl).sort();for(const d of days)for(const [t,c] of Object.entries(S.ctColl[d]))if(c.da){const o=routes.get(ctRouteOf(t2,t,c.route));if(o)o.da=c.da}
-  return {rep:L&&L.rep,t2,list:[...routes.values()].map(o=>({...o,sa:o.da||o.sa||'',chem:o.chem.size,terrs:[...o.terrs],tl:Object.values(o.tm).map(q=>({...q,chem:q.chem.size})).sort((a,b)=>b.out-a.out)})).filter(o=>o.out>0||o.terrs.length).sort((a,b)=>b.out-a.out)}}
+  return {rep:L&&L.rep,t2,list:[...routes.values()].map(o=>({...o,sa:o.sa||o.da||'',chem:o.chem.size,terrs:[...o.terrs],tl:Object.values(o.tm).map(q=>({...q,chem:q.chem.size})).sort((a,b)=>b.out-a.out)})).filter(o=>o.out>0||o.terrs.length).sort((a,b)=>b.out-a.out)}}
 /* collected per route for one date */
 function ctAchieved(t2,date){const out={};const d=S.ctColl[date]||{};for(const [t,c] of Object.entries(d)){const r=ctRouteOf(t2,t,c.route);const o=out[r]=out[r]||{sa:0,mio:0,total:0,da:''};o.sa+=c.sa;o.mio+=c.mio;o.total+=c.total;if(c.da)o.da=c.da}return out}
 const ctWorkLeft=(from)=>{const d=new Date(from+'T12:00:00');const end=new Date(d.getFullYear(),d.getMonth()+1,0);let n=0;for(const x=new Date(d);x<=end;x.setDate(x.getDate()+1))if(x.getDay()!==5)n++;return Math.max(1,n)};
