@@ -585,7 +585,7 @@ function hqWhatsNew(){const w=HQ_WN[0];let s='';try{s=localStorage.getItem('hq_w
   $('wnB').innerHTML=`<div class="muted" style="font-size:13px;margin-bottom:12px">Updated ${esc(w.d)}</div>`+w.items.map(x=>`<div class="fi" style="margin-bottom:8px;align-items:flex-start"><span class="ic">${x[0]}</span><div class="tx"><b>${esc(x[1])}</b><div style="font-size:13px;color:var(--ink2);margin-top:2px">${esc(x[2])}</div></div></div>`).join('');
   $('wn').hidden=false;$('wnOk').focus();$('wnOk').onclick=()=>{$('wn').hidden=true;try{localStorage.setItem('hq_wn',w.v)}catch(e){}}}
 /* ---------- demo mode: hq/?demo - no login, sample depots + the depot demo running in this browser ---------- */
-/*RBSTART*/const RB_LIVE=false;const rbShow=k=>k!=='risk'||RB_LIVE||(typeof HQDEMO!=='undefined'&&HQDEMO);
+/*RBSTART*/const RB_LIVE=true;const rbShow=k=>k!=='risk'||RB_LIVE||(typeof HQDEMO!=='undefined'&&HQDEMO);
 /* ===================== Risk Benefit Analysis (HQ) =====================
    Employee list (MIO tagging, service length) + national receivable + national DA collection
    → per territory: receivable, average collection, settlement amount, overdue buckets, risk ratio, findings.
