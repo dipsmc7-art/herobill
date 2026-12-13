@@ -631,7 +631,7 @@ const RVX={m:''};
 function rvRows(){const R=((H.D.mc&&H.D.mc.rows)||[]).filter(r=>r.kind==='tour');const by=new Map();
   for(const r of R){const k=r.depot+'|'+String(r.period).slice(0,7);const p=by.get(k);if(!p||String(r.at)>String(p.at))by.set(k,r)}
   const n=v=>+v||0;return [...by.values()].map(r=>{const s=r.summary||{};return {dep:r.depot,mon:String(r.period).slice(0,7),id:r.id,at:r.at,dic:s.dic||'',v:n(s.visits),hq:n(s.hq),exhq:n(s.exhq),os:n(s.os),done:n(s.done),missed:n(s.missed),
-    est:n(s.est),act:n(s.act),tg:n(s.parties||s.targets),vis:n(s.visited),coll:n(s.coll),nc:n(s.newCust),stage:s.bill&&s.bill!=='draft'?'Bill':s.report&&s.report!=='draft'?'Report':'Plan'}})}
+    est:n(s.est),act:n(s.act),tg:n(s.parties||s.targets),vis:n(s.visited),coll:n(s.coll),nc:n(s.newCust),actN:n(s.actN),actSys:n(s.actSys),actChem:n(s.actChem),stage:s.bill&&s.bill!=='draft'?'Bill':s.report&&s.report!=='draft'?'Report':'Plan'}})}
 async function rvLines(dep,id,mon){$('pg').innerHTML='<div class="card empty">Loading…</div>';try{const j=await api('mc_lines',{kind:'tour',depot:dep,id});const rows=j.rows||[];const h=rows.length?Object.keys(rows[0]).filter(k=>!['Submitted','Depot'].includes(k)):[];
   $('pg').innerHTML=`<div class="card"><div class="h"><button class="btn sm" id="bk">← Back</button><h2>Visit plan ${esc(ymL(mon))} · ${esc(depName(dep))}</h2><span class="muted">${rows.length} visits</span><span class="sp"></span><button class="btn sm" id="lx">⬇ Excel</button></div><div class="tw" style="max-height:72vh"><table class="pct"><thead><tr>${h.map(k=>`<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${h.map(k=>`<td>${typeof r[k]==='number'?fmt(r[k]):esc(r[k])}</td>`).join('')}</tr>`).join('')||`<tr><td class="muted">No visit lines</td></tr>`}</tbody></table></div></div>`;
   $('bk').onclick=vRv;$('lx').onclick=async()=>{await hqXlsx();xls(`Visit_plan_${dep}_${mon}.xlsx`,[['Visits',[h,...rows.map(r=>h.map(k=>r[k]))]]])}}catch(e){$('pg').innerHTML=`<div class="card" style="color:var(--bad)">${esc(e.message)}</div>`}}
@@ -643,6 +643,7 @@ function vRv(){const A=rvRows();if(!A.length){$('pg').innerHTML=errCard(H.D.mc||
     if(past&&x.stage==='Plan')F.push(['warn','Month over - visit report not submitted']);
     if(x.act&&x.est&&x.act>x.est*1.1)F.push(['bad',`Billed ${fmt(x.act)} is ${Math.round((x.act/x.est-1)*100)}% over the estimate`]);
     if(x.tg&&x.stage!=='Plan'&&x.vis/x.tg<0.7)F.push(['warn',`Only ${pf(x.vis,x.tg)} of target customers visited`]);
+    if(x.actN&&Math.round(x.actSys-x.actChem))F.push([x.actSys>x.actChem?'bad':'warn',`Dues at chemist ${fmt(x.actChem)} vs system ${fmt(x.actSys)} for ${x.actN} customer(s) - diff ${fmt(x.actSys-x.actChem)}`]);
     if(x.v&&x.os/x.v>0.5)F.push(['warn',`${x.os} of ${x.v} visits are out-station (OS)`]);x.F=F}
   const T={v:sum(L,x=>x.v),hq:sum(L,x=>x.hq),exhq:sum(L,x=>x.exhq),os:sum(L,x=>x.os),done:sum(L,x=>x.done),missed:sum(L,x=>x.missed),est:sum(L,x=>x.est),act:sum(L,x=>x.act),tg:sum(L,x=>x.tg),vis:sum(L,x=>x.vis),coll:sum(L,x=>x.coll),nc:sum(L,x=>x.nc)};
   const deps=[...new Set(A.map(x=>x.dep))].sort();const M6=mons.slice(0,6).reverse();
@@ -661,7 +662,7 @@ function vRv(){const A=rvRows();if(!A.length){$('pg').innerHTML=errCard(H.D.mc||
    <div class="note">From each depot's Market visits plan, visit report and bill (Submit &amp; share with HQ). The latest submission per depot and month is used.</div>`;
   $('rvMon').onchange=e=>{RVX.m=e.target.value;vRv()};
   $('pg').querySelectorAll('[data-rvo]').forEach(b=>b.onclick=()=>{const [d,...i]=b.dataset.rvo.split('|');rvLines(d,i.join('|'),mon)});
-  $('rvXl').onclick=async()=>{await hqXlsx();xls(`Route_visits_${mon}.xlsx`,[['Route visits',[['Depot','Month','Visitor','Stage','Visits','HQ','Ex-HQ','OS','Done','Missed','Est. cost','Billed','Cost per visit','Target customers','Visited','Collected on visits','New customers','Remarks'],...L.map(x=>[depName(x.dep),mon,x.dic,x.stage,x.v,x.hq,x.exhq,x.os,x.done,x.missed,x.est,x.act,x.v?Math.round((x.act||x.est)/x.v):'',x.tg,x.vis,x.coll,x.nc,x.F.map(f=>f[1]).join(' | ')])]],
+  $('rvXl').onclick=async()=>{await hqXlsx();xls(`Route_visits_${mon}.xlsx`,[['Route visits',[['Depot','Month','Visitor','Stage','Visits','HQ','Ex-HQ','OS','Done','Missed','Est. cost','Billed','Cost per visit','Target customers','Visited','Collected on visits','New customers','Dues checked at chemist (customers)','System dues','Actual dues in chemist','Difference','Remarks'],...L.map(x=>[depName(x.dep),mon,x.dic,x.stage,x.v,x.hq,x.exhq,x.os,x.done,x.missed,x.est,x.act,x.v?Math.round((x.act||x.est)/x.v):'',x.tg,x.vis,x.coll,x.nc,x.actN||'',x.actN?x.actSys:'',x.actN?x.actChem:'',x.actN?x.actSys-x.actChem:'',x.F.map(f=>f[1]).join(' | ')])]],
     ['By month',[['Depot',...M6.map(m=>ymL(m)+' visits'),...M6.map(m=>ymL(m)+' cost')],...deps.map(d=>[depName(d),...M6.map(m=>{const x=A.find(y=>y.dep===d&&y.mon===m);return x?x.v:''}),...M6.map(m=>{const x=A.find(y=>y.dep===d&&y.mon===m);return x?(x.act||x.est):''})])]]])}}
 /*RVEND*/
 /*RBSTART*/const RB_LIVE=true;const rbShow=k=>k!=='risk'||RB_LIVE||(typeof HQDEMO!=='undefined'&&HQDEMO);
