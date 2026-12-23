@@ -81,6 +81,13 @@ table tbody tr:hover td{background:#f2f9fc}
 #pg>.card,#pg>.kpis>.kpi,#pg>.grid2>.card{animation:hqUp .45s cubic-bezier(.2,.8,.2,1) both}
 #pg>.kpis>.kpi:nth-child(2){animation-delay:.05s}#pg>.kpis>.kpi:nth-child(3){animation-delay:.1s}#pg>.kpis>.kpi:nth-child(4){animation-delay:.15s}#pg>.kpis>.kpi:nth-child(5){animation-delay:.2s}
 @media (prefers-reduced-motion:reduce){#pg *{animation:none!important}}
+</style><style id="eschcss">.eschseg{display:inline-flex;border:1px solid var(--line,#e3e1ef);border-radius:10px;overflow:hidden}.eschseg button{border:0;background:#fff;padding:6px 11px;font:inherit;font-size:12px;cursor:pointer;color:#555}.eschseg button+button{border-left:1px solid var(--line,#e3e1ef)}.eschseg button.on{background:#0f5d6e;color:#fff;font-weight:600}
+.eschgrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:14px;align-items:start}@media(max-width:1100px){.eschgrid{grid-template-columns:1fr}}
+.eschgrid .card .h{display:flex;align-items:center;gap:10px;margin-bottom:8px}.eschgrid .card .h h2{margin:0;font-size:15px;flex:1}
+tr.eschrow{cursor:pointer}tr.eschrow:hover td{background:#f6f9fb}tr.eschrow.dim td{opacity:.38}
+.eschset select,.eschset textarea,.eschset input{width:100%;box-sizing:border-box;font:inherit;border:1px solid var(--line,#e3e1ef);border-radius:10px;padding:8px 10px;margin-top:4px;background:#fff}.eschset input{margin-top:8px}
+.eschchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:180px;overflow:auto}.eschchips span{display:inline-flex;align-items:center;gap:4px;background:#eef6f7;border:1px solid #cfe3e6;border-radius:999px;padding:3px 4px 3px 10px;font-size:12px;font-family:ui-monospace,monospace}.eschchips button{border:0;background:none;cursor:pointer;color:#b42318;font-size:12px;padding:0 4px}
+.eschin{border-left:4px solid #94a3b8;background:#f8fafc;border-radius:10px;padding:9px 12px;margin-bottom:8px;font-size:13px}.eschin>b{display:block;margin-bottom:3px}.eschin.bad{border-color:#d92d20;background:#fff5f4}.eschin.warn{border-color:#f59e0b;background:#fffbeb}.eschin.ok{border-color:#16a34a;background:#f0fdf4}
 </style><style id="rbcss">.rbtabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
 .rbtabs button{border:1px solid var(--line2);background:#fff;border-radius:999px;padding:7px 14px;font-weight:600;font-size:13px;cursor:pointer}
 .rbtabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
@@ -187,7 +194,7 @@ $('lgF').onsubmit=async e=>{e.preventDefault();window.__hqDbg='';$('lgE').textCo
     try{localStorage.setItem('hq_url',API);localStorage.setItem('hq_t',ATOK)}catch(x){}urlUi();Object.assign(H,{sess:j.session,role:j.role,id:j.id});try{sessionStorage.setItem('hq',JSON.stringify({sess:H.sess,role:H.role,id:H.id}))}catch(x){}$('lgP').value='';start();if(j.firstLogin)setTimeout(()=>{H.view='users';render();toast('Set your own Super Admin password now')},600)}
   catch(x){window.__hqDbg=window.__hqDbg||(String(x&&x.message)+' · '+String(API).slice(0,60));$('lgE').innerHTML='';$('lgE').textContent=/Failed to fetch|NetworkError|Load failed/i.test(x.message||'')?'Could not reach the script - check the internet and the script link':x.message||'Could not log in';try{if(!localStorage.getItem('hq_url')){API='';ATOK=''}}catch(y){}if(/Access token/i.test(x.message||'')){API='';ATOK='';try{localStorage.removeItem('hq_url');localStorage.removeItem('hq_t')}catch(y){}}urlUi();if(!API)$('lgU').value=$('lgU').value}finally{b.disabled=false;b.textContent='Log in →';if($('lgE').textContent){const d=document.createElement('div');d.style.cssText='font-size:11px;color:#7a77a0;margin-top:4px;word-break:break-all';d.textContent='Details: '+(window.__hqDbg||'');$('lgE').appendChild(d)}window.__hqDbg=''}};
 $('out').onclick=()=>logout();$('ref').onclick=()=>load(true);
-const VIEWS=[['rep','📰 Reports'],['coll','📈 Collection status'],['ct','🎯 Collection targets'],['mi','🔍 Market investigation'],['risk','⚖ Risk benefit'],['mc','📦 Month closing'],['pc','💰 Petty cash'],['rv','🗺 Route visits'],['use','🟢 Online & chat'],['up','🖥 Depot PCs & backup']];
+const VIEWS=[['rep','📰 Reports'],['coll','📈 Collection status'],['ct','🎯 Collection targets'],['mi','🔍 Market investigation'],['risk','⚖ Risk benefit'],['mc','📦 Month closing'],['pc','💰 Petty cash'],['rv','🗺 Route visits'],['esc','🛡 Exclusive SA'],['use','🟢 Online & chat'],['up','🖥 Depot PCs & backup']];
 const SVIEWS=[['tok','🔑 Depot login tokens'],['users','👤 Users'],['acl','🛡 Access control'],['set','⚙ App settings']];
 function start(){$('login').hidden=true;$('app').hidden=false;$('role').textContent=H.role==='super'?'SUPER ADMIN':'ADMIN';$('role').className='role'+(H.role==='super'?' super':'');$('uid').textContent=H.id;aclLoad();load()}
 async function load(force,quiet){if(!quiet){$('pg').innerHTML='<div class="empty">Loading national data…</div>';navR()}const before=quiet?newItems().length:-1;
@@ -202,7 +209,7 @@ async function load(force,quiet){if(!quiet){$('pg').innerHTML='<div class="empty
 setInterval(()=>{if(H.sess&&H.D.at&&!document.hidden)load(false,true)},5*60e3);
 function navR(){const nb=H.D.at?newItems().length:0;$('nav').innerHTML=(H.preview?`<button class="sa on" id="pvOff" style="background:#f59e0b;color:#3b2300">👁 Previewing as Admin - exit</button>`:'')+VIEWS.filter(([k])=>aclTab(k)&&rbShow(k)).map(([k,l])=>`<button data-v="${k}" class="${H.view===k?'on':''}">${l}${k==='rep'&&nb?` <span class="badge" aria-label="${nb} new">${nb}</span>`:''}${k==='use'&&chatUnread()?` <span class="badge" aria-label="unread messages">💬 ${chatUnread()}</span>`:''}</button>`).join('')+(H.role==='super'?SVIEWS.map(([k,l])=>`<button data-v="${k}" class="sa ${H.view===k?'on':''}">${l}</button>`).join(''):'');
   $('nav').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{H.view=b.dataset.v;H.q='';render()});if($('pvOff'))$('pvOff').onclick=()=>{H.preview=false;H.role='super';H.view='acl';render()}}
-const VFN=()=>({rv:vRv,pc:vPc,risk:vRisk,rep:vRep,use:vUse,mc:vMc,coll:vColl,ct:vCt,mi:vMi,up:vUp,tok:vTok,users:vUsers,set:vSet,acl:vAcl});
+const VFN=()=>({esc:vEsc,rv:vRv,pc:vPc,risk:vRisk,rep:vRep,use:vUse,mc:vMc,coll:vColl,ct:vCt,mi:vMi,up:vUp,tok:vTok,users:vUsers,set:vSet,acl:vAcl});
 function render(){if(!aclTab(H.view)){const ok=VIEWS.find(([k])=>aclTab(k));H.view=ok?ok[0]:'none'}navR();if(!H.D.at)return;if(H.view==='none'){$('pg').innerHTML='<div class="card empty">The Super Admin has not given this login access to any tab yet.</div>';return}if(!rbShow(H.view))H.view='rep';const f=VFN()[H.view];if(!f||(SVIEWS.some(x=>x[0]===H.view)&&H.role!=='super')){H.view=VIEWS.find(([k])=>aclTab(k))[0];return render()}
   try{f();aclScan(H.view)}catch(e){$('pg').innerHTML=`<div class="card" style="color:var(--bad)">${esc(e.message)}</div>`;console.error(e)}}
 const errCard=x=>x&&x.error?`<div class="note" style="color:var(--bad)">${esc(x.error)}</div>`:'';
@@ -665,7 +672,7 @@ function vRv(){const A=rvRows();if(!A.length){$('pg').innerHTML=errCard(H.D.mc||
   $('rvXl').onclick=async()=>{await hqXlsx();xls(`Route_visits_${mon}.xlsx`,[['Route visits',[['Depot','Month','Visitor','Stage','Visits','HQ','Ex-HQ','OS','Done','Missed','Est. cost','Billed','Cost per visit','Target customers','Visited','Collected on visits','New customers','Dues checked at chemist (customers)','System dues','Actual dues in chemist','Difference','Remarks'],...L.map(x=>[depName(x.dep),mon,x.dic,x.stage,x.v,x.hq,x.exhq,x.os,x.done,x.missed,x.est,x.act,x.v?Math.round((x.act||x.est)/x.v):'',x.tg,x.vis,x.coll,x.nc,x.actN||'',x.actN?x.actSys:'',x.actN?x.actChem:'',x.actN?x.actSys-x.actChem:'',x.F.map(f=>f[1]).join(' | ')])]],
     ['By month',[['Depot',...M6.map(m=>ymL(m)+' visits'),...M6.map(m=>ymL(m)+' cost')],...deps.map(d=>[depName(d),...M6.map(m=>{const x=A.find(y=>y.dep===d&&y.mon===m);return x?x.v:''}),...M6.map(m=>{const x=A.find(y=>y.dep===d&&y.mon===m);return x?(x.act||x.est):''})])]]])}}
 /*RVEND*/
-/*RBSTART*/const RB_LIVE=true;const rbShow=k=>k!=='risk'||RB_LIVE||(typeof HQDEMO!=='undefined'&&HQDEMO);
+/*RBSTART*/const RB_LIVE=true;const ESC_LIVE=false;const rbShow=k=>(k==='esc'?ESC_LIVE:k!=='risk'||RB_LIVE)||(typeof HQDEMO!=='undefined'&&HQDEMO);
 /* ===================== Risk Benefit Analysis (HQ) =====================
    Employee list (MIO tagging, service length) + national receivable + national DA collection
    → per territory: receivable, average collection, settlement amount, overdue buckets, risk ratio, findings.
@@ -874,7 +881,7 @@ function rbSendDlg(t,codes){const od=RB.odOnly!==false,lim=rbCompute().od;const 
       toast(`📌 ${c.id} sent to ${rbDepName(t.dep)}`);rbRe()}}])}
 async function rbSentView(){let rows=[];try{rows=(await api('mi_assign_rows')).rows||[]}catch(e){}
   const got=new Map(rows.map(r=>[r.ID,r]));const mi=(H.D.mi&&H.D.mi.rows)||[];const rep={};for(const r of mi){const k=r['Report ID'];const o=rep[k]=rep[k]||{n:0,pend:0,sys:0,act:0};o.n++;if(typeof miPend==='function'&&miPend(r))o.pend++;else{o.sys+=+r['System receivable']||0;o.act+=+r['Actual receivable']||0}}
-  const L=[...RB.sent];for(const r of rows)if(!L.some(x=>x.id===r.ID))L.push({id:r.ID,at:r.Created,dep:r.Depot,terr:r.Territory,route:r.Route,n:r.Customers,inv:r.Invoices,amt:r.Amount,note:r.Note});
+  const L=[...RB.sent];for(const r of rows)if(r.Territory!=='Exclusive SA collection'&&!L.some(x=>x.id===r.ID))L.push({id:r.ID,at:r.Created,dep:r.Depot,terr:r.Territory,route:r.Route,n:r.Customers,inv:r.Invoices,amt:r.Amount,note:r.Note});
   if(!L.length)return '<div class="card empty">Nothing sent to depots yet. Open a territory on the dashboard and send its customers.</div>';
   setTimeout(()=>$('pg').querySelectorAll('[data-rbrep]').forEach(b=>b.onclick=()=>rbReport(b.dataset.rbrep)),0);
   return `<div class="card" style="padding:0"><div class="tw"><table><thead><tr><th>ID</th><th>Sent</th><th>Depot</th><th>Territory · route</th><th class="num">Customers</th><th class="num">Invoices</th><th class="num">Amount</th><th>Progress</th><th>Depot response</th><th>Note</th></tr></thead><tbody>
@@ -1021,7 +1028,93 @@ function rbSumPrint(){const h=$('pg').querySelector('.rbsum').innerHTML;const w=
     button{display:none}.muted{color:#777}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #eee;padding:5px;font-size:11px}.rbtwo{display:block}.tw{overflow:visible}
     @page{size:A4 landscape;margin:10mm}</style></head><body><h1 style="font-size:18px;margin:0 0 10px">Risk benefit analysis - summary · ${dD(today())}</h1>${h}</body></html>`);
   w.document.close();setTimeout(()=>w.print(),400)}
-/*RBEND*/
+/*RBEND*//*ESCSTART*//* ===================== Exclusive SA collection (HQ): Admin / Super Admin set the customers per depot; 100% of their collection must be by the SA ===================== */
+const ESCH={per:null,dep:'',focus:'',msg:'',rows:null};const ESCH_START='2027-01-01';const ESCH_TERR='Exclusive SA collection';
+const eschBy=s=>{const u=String(s||'').toUpperCase();const m=/MIO/.test(u),x=/X\.?\s*MIO|EX\W*MIO/.test(u),d=/\b(DIC|SA|DA|DELIVERY|DM)\b/.test(u);return m&&d?(x?'jointx':'joint'):m?(x?'miox':'mio'):'sa'};
+const eschCode=s=>String(s??'').replace(/[\s ]+/g,'').toUpperCase();
+const eschPer=()=>{if(!ESCH.per)ESCH.per=today()>=ESCH_START?'off':'all';return ESCH.per};
+const eschIn=d=>{const p=eschPer();return p==='all'||(p==='off'?d>=ESCH_START:d<ESCH_START)};
+const eschPct=p=>p==null?'-':Math.round(p*100)+'%';
+async function eschList(fresh){await rbLoad();if(fresh){try{const j=await api('rb_get');if(j&&j.set&&j.set.esc)RB.set.esc=j.set.esc}catch(e){}}RB.set.esc=RB.set.esc||{};return RB.set.esc}
+async function eschSaveList(){await rbKV('rbSet',RB.set);try{await api('rb_set',{set:RB.set});return ''}catch(e){return e.message}}
+/* every change sends the depot its full list; the newest list wins at the depot */
+async function eschSend(dep,note){const L=RB.set.esc[dep];if(!L)return 'No list';const id='ESC-'+dkey(dep).slice(0,10).toUpperCase()+'-'+Date.now().toString(36).toUpperCase();
+  const c={id,kind:'esc',created:new Date().toISOString(),terr:ESCH_TERR,route:'',mio:'',note:note||'',by:H.id||H.role,codes:L.codes.slice(),lines:(L.codes.length?L.codes:['-']).map(code=>({code,sys:0}))};
+  try{await api('mi_assign',{depot:dep,case:c})}catch(e){return e.message}L.sentAt=c.created;L.sentId=id;const er=await eschSaveList();return er?'Sent, but the list was saved only in this browser ('+er+')':''}
+async function eschUpload(file){try{await hqXlsx();const wb=XLSX.read(await file.arrayBuffer(),{type:'array',raw:true});const A=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+    const hi=A.slice(0,40).findIndex(r=>r.some(c=>/customer\s*code/i.test(c))&&r.some(c=>/collect(ion|ed)\s*by/i.test(c)));if(hi<0)throw new Error('Not the invoice-wise Collection report (needs Customer Code and Collection By)');
+    const N=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');const Hd=A[hi].map(N);const col=(...n)=>{for(const x of n){const i=Hd.indexOf(x);if(i>=0)return i}for(const x of n){const i=Hd.findIndex(h=>h.startsWith(x));if(i>=0)return i}return -1};
+    const ix={code:col('customercode','custcode'),name:col('customername'),inv:col('invoicenumber','invoiceno','deliveryinvoice','invoice'),date:col('lastpaymentdate','paymentdate','collectiondate','paymentdates','date'),
+      amt:col('amounttotal','totalamount','collectionamount','collectedamount','paidamount','amount','total'),by:col('collectionby','collectedby'),mio:col('mioname','mioempname','mio'),da:col('daname','dicname','dic','da'),dep:col('salescentername','salescenter','distributioncenter','depot')};
+    if(ix.code<0||ix.by<0||ix.amt<0||ix.date<0)throw new Error('Missing Customer Code, Collection By, amount or payment date column');
+    const dt=v=>{if(typeof v==='number'&&v>20000&&v<80000)return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);const s=String(v||'').trim();let m=s.match(/^(\d{4})-(\d\d)-(\d\d)/);if(m)return m[0];
+      m=s.match(/^(\d{1,2})[-\/. ](\d{1,2}|[A-Za-z]{3})[A-Za-z]*[-\/. ](\d{2,4})/);if(m){const mo=isNaN(m[2])?'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[2].toLowerCase().slice(0,3))/3+1:+m[2];const y=+m[3]<100?2000+ +m[3]:+m[3];return `${y}-${String(mo).padStart(2,'0')}-${m[1].padStart(2,'0')}`}return ''};
+    const R=[];let dmin='9999',dmax='0000';
+    for(const r of A.slice(hi+1)){const code=eschCode(r[ix.code]);if(!code)continue;const d=dt(r[ix.date]);const amt=+String(r[ix.amt]).replace(/[^\d.\-]/g,'')||0;if(!d||!amt)continue;
+      R.push([code,d,Math.round(amt),String(r[ix.by]).trim(),ix.mio>=0?String(r[ix.mio]).trim():'',ix.dep>=0?String(r[ix.dep]).trim():'',ix.inv>=0?String(r[ix.inv]).trim():'',ix.name>=0?String(r[ix.name]).trim():'',ix.da>=0?String(r[ix.da]).trim():'']);if(d<dmin)dmin=d;if(d>dmax)dmax=d}
+    if(!R.length)throw new Error('No collection rows found');
+    ESCH.rows={file:file.name,at:new Date().toISOString(),from:dmin,to:dmax,n:R.length,rows:R};await rbKV('escColl',ESCH.rows);toast(`✅ ${R.length} collection lines · ${dD(dmin)} - ${dD(dmax)}`);vEsc()}
+  catch(e){toast('⚠ '+e.message)}}
+function eschCalc(){const E=RB.set.esc||{};const own=new Map();for(const [dep,L] of Object.entries(E))for(const c of L.codes||[])own.set(c,dep);
+  const cust=new Map();for(const [dep,L] of Object.entries(E))for(const c of L.codes||[])cust.set(c,{code:c,dep,name:'',tot:0,sa:0,mio:0,joint:0,x:0,mios:new Map(),last:''});
+  for(const r of (ESCH.rows&&ESCH.rows.rows)||[]){const o=cust.get(r[0]);if(!o||!eschIn(r[1]))continue;if(r[7]&&!o.name)o.name=r[7];const b=eschBy(r[3]);o.tot+=r[2];
+    if(b==='sa')o.sa+=r[2];else{if(b.startsWith('joint'))o.joint+=r[2];else o.mio+=r[2];if(b.endsWith('x'))o.x+=r[2];const k=r[4]||'(MIO not named)';o.mios.set(k,(o.mios.get(k)||0)+r[2]);if(r[1]>o.last)o.last=r[1]}}
+  const C=[...cust.values()].map(o=>({...o,flag:o.x?3:o.mio?2:o.joint?1:0}));
+  const D=Object.keys(E).sort().map(dep=>{const L=C.filter(x=>x.dep===dep);return {dep,list:E[dep],n:L.length,tot:sum(L,x=>x.tot),sa:sum(L,x=>x.sa),mio:sum(L,x=>x.mio),joint:sum(L,x=>x.joint),x:sum(L,x=>x.x),red:L.filter(x=>x.flag>=2).length,paid:L.filter(x=>x.tot).length}});
+  return {C,D}}
+async function vEsc(){if(!rbShow('esc'))return;await eschList(!ESCH.loaded);ESCH.loaded=true;if(!ESCH.rows)ESCH.rows=await rbKV('escColl');if(H.view!=='esc')return;const per=eschPer();const {C,D}=eschCalc();const deps=[...new Set([...depotUniverse(),...Object.keys(RB.set.esc)])].sort();
+  if(!ESCH.dep||!deps.includes(ESCH.dep))ESCH.dep=deps[0]||'';const T={tot:sum(D,x=>x.tot),sa:sum(D,x=>x.sa),mio:sum(D,x=>x.mio),joint:sum(D,x=>x.joint),x:sum(D,x=>x.x),n:sum(D,x=>x.n),red:sum(D,x=>x.red)};
+  const cur=RB.set.esc[ESCH.dep]||{codes:[]};const up=ESCH.rows;
+  const mioAgg=new Map();for(const x of C)for(const [k,v] of x.mios){const o=mioAgg.get(k)||{a:0,c:0,deps:new Set()};o.a+=v;o.c++;o.deps.add(x.dep);mioAgg.set(k,o)}
+  const MA=[...mioAgg.entries()].sort((a,b)=>b[1].a-a[1].a);const FL=C.filter(x=>x.flag>=1&&(!ESCH.focus||x.dep===ESCH.focus)).sort((a,b)=>b.flag-a.flag||(b.mio+b.joint)-(a.mio+a.joint));
+  $('pg').innerHTML=`<div class="card pcbar"><b>🛡 Exclusive SA collection</b><span class="muted">100% of these customers' collection must be by the SA · MIO collection is a red flag · counting ${today()>=ESCH_START?'since':'from'} 1 Jan 2027</span><span style="flex:1"></span>
+      <span class="eschseg">${[['off','From 1 Jan 2027'],['pre','Before 1 Jan 2027'],['all','All data']].map(([k,l])=>`<button data-eschp="${k}" class="${per===k?'on':''}">${l}</button>`).join('')}</span>
+      <label class="btn sm" data-acl="esc|upload">⬆ Collection report<input type="file" id="eschF" accept=".xlsx,.xls,.csv" hidden></label><button class="btn sm" id="eschXl" data-acl="esc|excel">⬇ Excel</button></div>
+    <div class="muted" style="margin:-4px 2px 10px;font-size:12px">${up?`Collection report: ${esc(up.file)} · ${dD(up.from)} - ${dD(up.to)} · ${up.n} lines · uploaded ${esc(String(up.at).slice(0,16).replace('T',' '))}`:'Upload the national invoice-wise Collection report (with the Collection By column) to see who collected.'}${HQDEMO&&!up?' <button class="btn sm" id="eschDemo">🧪 Demo collection</button>':''}</div>
+    <div class="kpis"><div class="kpi"><b>${T.n}</b><span>customers in ${D.filter(x=>x.n).length} depot(s)</span></div><div class="kpi"><b>${fmt(T.tot)}</b><span>collected</span></div><div class="kpi"><b>${fmt(T.sa)}</b><span>by SA · ${eschPct(T.tot?T.sa/T.tot:null)}</span></div>
+      <div class="kpi ${T.mio?'bad':''}"><b>${fmt(T.mio)}</b><span>🚩 by MIO${T.x?` · ex-MIO ${fmt(T.x)}`:''}</span></div><div class="kpi ${T.joint?'bad':''}"><b>${fmt(T.joint)}</b><span>SA + MIO together</span></div><div class="kpi ${T.red?'bad':''}"><b>${T.red}</b><span>red-flag customers</span></div></div>
+    <div class="eschgrid"><div class="card"><div class="h"><h2>Depot-wise</h2><span class="muted">click a depot to focus</span></div><div class="tw"><table class="pct"><thead><tr><th class="l">Depot</th><th>Customers</th><th>Paid</th><th>Collected</th><th>By SA</th><th>By MIO</th><th>SA + MIO</th><th>SA share</th><th>🚩</th><th class="l">List sent</th></tr></thead><tbody>
+      ${D.map(x=>`<tr class="eschrow ${ESCH.focus&&ESCH.focus!==x.dep?'dim':''} ${x.red?'pcbad':''}" data-eschd="${esc(x.dep)}"><td class="l"><b>${esc(depName(x.dep))}</b></td><td>${x.n}</td><td>${x.paid}</td><td>${fmt(x.tot)}</td><td>${fmt(x.sa)}</td><td>${x.mio?`<b style="color:var(--bad)">${fmt(x.mio)}</b>`:'-'}</td><td>${x.joint?`<b style="color:#b45309">${fmt(x.joint)}</b>`:'-'}</td><td><b>${eschPct(x.tot?x.sa/x.tot:null)}</b></td><td>${x.red||'-'}</td><td class="l muted" style="font-size:11.5px">${x.list.sentAt?esc(String(x.list.sentAt).slice(0,16).replace('T',' ')):'<span style="color:var(--bad)">not sent</span>'}</td></tr>`).join('')||'<tr><td colspan="10" class="muted" style="padding:18px">No customers set yet - add them on the right.</td></tr>'}</tbody>
+      <tfoot><tr><td class="l">Total</td><td>${T.n}</td><td>${sum(D,x=>x.paid)}</td><td>${fmt(T.tot)}</td><td>${fmt(T.sa)}</td><td>${fmt(T.mio)}</td><td>${fmt(T.joint)}</td><td>${eschPct(T.tot?T.sa/T.tot:null)}</td><td>${T.red}</td><td></td></tr></tfoot></table></div></div>
+      <div class="card eschset" data-acl="esc|send"><div class="h"><h2>Set customers for a depot</h2></div>
+        <label class="muted" style="font-size:12px">Depot</label><select id="eschDep">${deps.map(d=>`<option value="${esc(d)}" ${d===ESCH.dep?'selected':''}>${esc(depName(d))}${RB.set.esc[d]&&RB.set.esc[d].codes.length?` (${RB.set.esc[d].codes.length})`:''}</option>`).join('')}</select>
+        <label class="muted" style="font-size:12px;margin-top:8px;display:block">Customer IDs - one per line, or separated by comma / space</label><textarea id="eschCodes" rows="4" placeholder="e.g. C20101&#10;C20106"></textarea>
+        <input id="eschNote" placeholder="Note to the depot (optional)">
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn pri sm" id="eschAdd">➕ Add &amp; send to depot</button>${cur.codes.length?'<button class="btn sm" id="eschRe">↻ Re-send list</button>':''}</div>
+        ${ESCH.msg?`<div class="note" style="margin-top:8px">${ESCH.msg}</div>`:''}
+        <div class="eschchips">${cur.codes.map(c=>`<span>${esc(c)}<button data-eschrm="${esc(c)}" title="Remove from this depot's list">✕</button></span>`).join('')||'<span class="muted" style="background:none;border:0">No customers for this depot yet.</span>'}</div>
+        ${cur.codes.length?`<div class="muted" style="font-size:11.5px;margin-top:6px">${cur.codes.length} customer(s) · ${cur.sentAt?'sent '+esc(String(cur.sentAt).slice(0,16).replace('T',' ')):'not sent yet'} · the depot cannot add or remove them</div>`:''}</div></div>
+    <div class="eschgrid" style="margin-top:14px"><div class="card"><div class="h"><h2>🚩 Customers who paid an MIO (or SA + MIO)${ESCH.focus?' · '+esc(depName(ESCH.focus)):''}</h2>${ESCH.focus?'<button class="btn sm" id="eschUnf">✕ All depots</button>':''}</div><div class="tw"><table class="pct"><thead><tr><th class="l">Depot</th><th class="l">Customer</th><th>Collected</th><th>By SA</th><th>By MIO</th><th>SA + MIO</th><th>SA share</th><th class="l">Collected by</th><th>Last</th></tr></thead><tbody>
+      ${FL.map(x=>`<tr${x.flag>=2?' class="pcbad"':''}><td class="l">${esc(depName(x.dep))}</td><td class="l"><b>${esc(x.code)}</b> ${esc(x.name)}</td><td>${fmt(x.tot)}</td><td>${fmt(x.sa)}</td><td>${x.mio?fmt(x.mio):'-'}</td><td>${x.joint?fmt(x.joint):'-'}</td><td>${eschPct(x.tot?x.sa/x.tot:null)}</td><td class="l">${[...x.mios.keys()].map(esc).join(', ')}${x.x?' <span class="pill bad">ex-MIO</span>':''}</td><td>${x.last?dD(x.last):'-'}</td></tr>`).join('')||`<tr><td colspan="9" class="muted" style="padding:18px">${up?'✅ No MIO collection from these customers in this period.':'Upload the collection report to see red flags.'}</td></tr>`}</tbody></table></div></div>
+      <div class="card"><div class="h"><h2>Insight &amp; what to do</h2></div>${eschIns(D,C,MA,T)}</div></div>`;
+  const P=$('pg');P.querySelectorAll('[data-eschp]').forEach(b=>b.onclick=()=>{ESCH.per=b.dataset.eschp;vEsc()});
+  $('eschF').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)eschUpload(f)};
+  P.querySelectorAll('[data-eschd]').forEach(r=>r.onclick=()=>{ESCH.focus=ESCH.focus===r.dataset.eschd?'':r.dataset.eschd;ESCH.dep=r.dataset.eschd;vEsc()});if($('eschUnf'))$('eschUnf').onclick=()=>{ESCH.focus='';vEsc()};
+  $('eschDep').onchange=e=>{ESCH.dep=e.target.value;ESCH.msg='';vEsc()};
+  $('eschAdd').onclick=async()=>{const codes=$('eschCodes').value.split(/[\s,;]+/).map(eschCode).filter(c=>c.length>1);if(!codes.length){toast('Type at least one Customer ID');return}
+    const E=RB.set.esc;const other=codes.filter(c=>Object.entries(E).some(([d,L])=>d!==ESCH.dep&&L.codes.includes(c)));
+    const L=E[ESCH.dep]=E[ESCH.dep]||{codes:[]};const before=L.codes.length;for(const c of codes)if(!L.codes.includes(c))L.codes.push(c);L.at=new Date().toISOString();L.by=H.id||H.role;
+    $('eschAdd').disabled=true;const er=await eschSend(ESCH.dep,$('eschNote').value.trim());ESCH.msg=er?`⚠ ${esc(er)}`:`✅ ${L.codes.length-before} added · ${L.codes.length} customer(s) sent to ${esc(depName(ESCH.dep))}${other.length?` · note: ${other.map(esc).join(', ')} also on another depot's list`:''}`;vEsc()};
+  if($('eschRe'))$('eschRe').onclick=async()=>{const er=await eschSend(ESCH.dep,$('eschNote').value.trim());ESCH.msg=er?`⚠ ${esc(er)}`:`✅ List re-sent to ${esc(depName(ESCH.dep))}`;vEsc()};
+  P.querySelectorAll('[data-eschrm]').forEach(b=>b.onclick=async()=>{const L=RB.set.esc[ESCH.dep];L.codes=L.codes.filter(c=>c!==b.dataset.eschrm);L.at=new Date().toISOString();const er=await eschSend(ESCH.dep,'');ESCH.msg=er?`⚠ ${esc(er)}`:`✅ ${esc(b.dataset.eschrm)} removed - the depot gets the new list`;vEsc()});
+  $('eschXl').onclick=async()=>{await hqXlsx();xls(`Exclusive_SA_collection_${today()}.xlsx`,[['Depot-wise',[['Depot','Customers','Paid','Collected','By SA','By MIO','SA + MIO','By ex-MIO','SA share %','Red-flag customers','List sent'],...D.map(x=>[depName(x.dep),x.n,x.paid,x.tot,x.sa,x.mio,x.joint,x.x,x.tot?Math.round(x.sa/x.tot*1000)/10:'',x.red,x.list.sentAt||''])]],
+    ['Customers',[['Depot','Customer Code','Customer','Collected','By SA','By MIO','SA + MIO','By ex-MIO','SA share %','Collected by (MIO)','Last MIO collection','Flag'],...C.map(x=>[depName(x.dep),x.code,x.name,x.tot,x.sa,x.mio,x.joint,x.x,x.tot?Math.round(x.sa/x.tot*1000)/10:'',[...x.mios.keys()].join(', '),x.last,x.tot?['SA only','Joint','MIO','Ex-MIO'][x.flag]:'No collection'])]],
+    ['MIO collectors',[['MIO','Customers','Depots','Amount'],...MA.map(([k,o])=>[k,o.c,[...o.deps].map(depName).join(', '),o.a])]]])};
+  if($('eschDemo'))$('eschDemo').onclick=eschDemo;try{aclScan('esc')}catch(e){}}
+function eschIns(D,C,MA,T){const o=[];if(!ESCH.rows)return '<div class="muted" style="padding:12px">Upload the collection report to see insights.</div>';
+  const bad=D.filter(x=>x.mio+x.joint>0).sort((a,b)=>(b.mio+b.joint)-(a.mio+a.joint));
+  if(T.x)o.push(['bad','🚨 Ex-MIO collection: '+fmt(T.x),'Someone who has left is still collecting. Ask the depot to confirm the money reached the bank, and write to the customers to pay only the SA.']);
+  if(bad.length)o.push(['bad',`🚩 ${bad.length} depot(s) have MIO collection · ${fmt(T.mio+T.joint)}`,`Highest: ${bad.slice(0,3).map(x=>`<b>${esc(depName(x.dep))}</b> ${fmt(x.mio+x.joint)} (SA ${eschPct(x.tot?x.sa/x.tot:null)})`).join(', ')}. Ask these depot managers for the reason and an action date.`]);
+  if(MA.length)o.push(['warn','MIOs collecting from exclusive customers',MA.slice(0,4).map(([k,v])=>`<b>${esc(k)}</b> ${fmt(v.a)} · ${v.c} customer(s)`).join('<br>')+'<br>Their managers should stop it - the SA collects.']);
+  const nos=D.filter(x=>x.n&&!x.list.sentAt);if(nos.length)o.push(['warn',`${nos.length} depot list(s) not sent`,nos.map(x=>esc(depName(x.dep))).join(', ')+' - press Re-send.']);
+  const good=D.filter(x=>x.tot&&x.sa>=x.tot);if(good.length)o.push(['ok',`✅ ${good.length} depot(s) at 100% SA collection`,good.map(x=>esc(depName(x.dep))).join(', ')]);
+  if(today()<ESCH_START)o.push(['ok','Counting starts 1 Jan 2027','Until then the figures are a dry run so depots can fix MIO collection first.']);
+  return o.map(([c,t,d])=>`<div class="eschin ${c}"><b>${t}</b><div>${d}</div></div>`).join('')||'<div class="muted" style="padding:12px">Nothing to flag. 👍</div>'}
+async function eschDemo(){const E=RB.set.esc||{};const R=[];const mios=['Md. Rakib Hasan','Sumon Ahmed','Kamrul Islam','Faruk Hossain'];let i=0;
+  for(const [dep,L] of Object.entries(E))for(const c of L.codes){i++;for(let j=0;j<3;j++){const d=new Date(Date.now()-((i*5+j*11)%50+1)*864e5);const by=(i%4===1&&j===0)?'MIO':(i%6===2&&j===2)?'DIC, MIO':(i===5&&j===1)?'X. MIO':'DIC';
+    R.push([c,iso(d),1500+((i*37+j*91)%40)*250,by,by==='DIC'?'':mios[i%4],depName(dep),'INV'+(7000+i*10+j),'Demo customer '+c,'Demo DA'])}}
+  if(!R.length){toast('Set some customers first');return}ESCH.rows={file:'Demo collection report.xlsx',at:new Date().toISOString(),from:R.map(r=>r[1]).sort()[0],to:today(),n:R.length,rows:R};await rbKV('escColl',ESCH.rows);vEsc()}
+/*ESCEND*/
 const HQDEMO=new URLSearchParams(location.search).has('demo');
 if(HQDEMO){/* the depot demo keeps its storage under the demo: prefix */const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('demo:'+k)||'null');localStorage.setItem('demo:'+k,JSON.stringify(v))}catch(e){return null}};
   const DEPS=['Dhaka_Distribution_Center','Khulna_Distribution_Center','Bogura_Distribution_Center'],MODEL='Model_Distribution_Center';
