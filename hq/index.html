@@ -1193,7 +1193,7 @@ async function eschAll(codes,deps,note,file){await rbLoad();const look=new Map()
 /* IDs already on any depot's list */
 function eschOnList(codes){const own=new Map();for(const [d,L] of Object.entries(RB.set.esc||{}))for(const c of L.codes||[])own.set(c,d);return codes.filter(c=>own.has(c)).map(c=>[c,own.get(c)])}
 /*ESCEND*//*DMGSTART*//* ===================== Damage & missing (HQ): one consolidated list of every depot's damaged / missing stock ===================== */
-const HQDMG_LIVE=false;const DMGX={m:'',dep:'',cat:''};
+const HQDMG_LIVE=true;const DMGX={m:'',dep:'',cat:''};
 const HQDMG_CAT={inh:['In-house Damage','#b45309'],trn:['In-Transit Damage','#1d4ed8'],sold:['Sold Damage','#7c3aed'],miss:['Missing','#b42318']};
 function dmgRowsHQ(){const R=((H.D.mc&&H.D.mc.rows)||[]).filter(r=>r.kind==='dmg');const by=new Map();for(const r of R){const mon=String(r.period||r.id||'').replace(/^DMG-/,'').slice(0,7);const k=r.depot+'|'+mon;const p=by.get(k);if(!p||String(r.at)>String(p.at))by.set(k,{...r,mon})}return [...by.values()]}
 function vDmg(){const A=dmgRowsHQ();if(!A.length){$('pg').innerHTML=errCard(H.D.mc||{})+'<div class="card empty">No damage / missing reports yet. They come from each depot\'s Inventory &amp; month closing → 🧯 Damage &amp; missing when they press “Submit &amp; share with HQ”.</div>';return}
