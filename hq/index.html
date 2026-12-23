@@ -1078,9 +1078,9 @@ async function vEsc(){if(!rbShow('esc'))return;await eschList(!ESCH.loaded);ESCH
       <tfoot><tr><td class="l">Total</td><td>${T.n}</td><td>${sum(D,x=>x.paid)}</td><td>${fmt(T.tot)}</td><td>${fmt(T.sa)}</td><td>${fmt(T.mio)}</td><td>${fmt(T.joint)}</td><td>${eschPct(T.tot?T.sa/T.tot:null)}</td><td>${T.red}</td><td></td></tr></tfoot></table></div></div>
       <div class="card eschset" data-acl="esc|send"><div class="h"><h2>Set customers for a depot</h2></div>
         <label class="muted" style="font-size:12px">Depot</label><select id="eschDep">${deps.map(d=>`<option value="${esc(d)}" ${d===ESCH.dep?'selected':''}>${esc(depName(d))}${RB.set.esc[d]&&RB.set.esc[d].codes.length?` (${RB.set.esc[d].codes.length})`:''}</option>`).join('')}</select>
-        <label class="muted" style="font-size:12px;margin-top:8px;display:block">Customer IDs - one per line, or separated by comma / space</label><textarea id="eschCodes" rows="4" placeholder="e.g. C20101&#10;C20106"></textarea>
+        <label class="muted" style="font-size:12px;margin-top:8px;display:block">Customer IDs - one per line, or separated by comma / space</label><textarea id="eschCodes" rows="4" placeholder="e.g. C20101&#10;C20106">${esc(ESCH.pend||'')}</textarea>
         <input id="eschNote" placeholder="Note to the depot (optional)">
-        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn pri sm" id="eschAdd">➕ Add &amp; send to depot</button>${cur.codes.length?'<button class="btn sm" id="eschRe">↻ Re-send list</button>':''}</div>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><label class="btn sm" title="Excel/CSV with a Customer Code column (optional Depot column to send to several depots at once)">⬆ Upload file<input type="file" id="eschUp" accept=".xlsx,.xls,.csv" hidden></label><button class="btn pri sm" id="eschAdd">➕ Add &amp; send to depot</button>${cur.codes.length?'<button class="btn sm" id="eschRe">↻ Re-send list</button>':''}</div>
         ${ESCH.msg?`<div class="note" style="margin-top:8px">${ESCH.msg}</div>`:''}
         <div class="eschchips">${cur.codes.map(c=>`<span>${esc(c)}<button data-eschrm="${esc(c)}" title="Remove from this depot's list">✕</button></span>`).join('')||'<span class="muted" style="background:none;border:0">No customers for this depot yet.</span>'}</div>
         ${cur.codes.length?`<div class="muted" style="font-size:11.5px;margin-top:6px">${cur.codes.length} customer(s) · ${cur.sentAt?'sent '+esc(String(cur.sentAt).slice(0,16).replace('T',' ')):'not sent yet'} · the depot cannot add or remove them</div>`:''}</div></div>
@@ -1094,7 +1094,9 @@ async function vEsc(){if(!rbShow('esc'))return;await eschList(!ESCH.loaded);ESCH
   $('eschAdd').onclick=async()=>{const codes=$('eschCodes').value.split(/[\s,;]+/).map(eschCode).filter(c=>c.length>1);if(!codes.length){toast('Type at least one Customer ID');return}
     const E=RB.set.esc;const other=codes.filter(c=>Object.entries(E).some(([d,L])=>d!==ESCH.dep&&L.codes.includes(c)));
     const L=E[ESCH.dep]=E[ESCH.dep]||{codes:[]};const before=L.codes.length;for(const c of codes)if(!L.codes.includes(c))L.codes.push(c);L.at=new Date().toISOString();L.by=H.id||H.role;
-    $('eschAdd').disabled=true;const er=await eschSend(ESCH.dep,$('eschNote').value.trim());ESCH.msg=er?`⚠ ${esc(er)}`:`✅ ${L.codes.length-before} added · ${L.codes.length} customer(s) sent to ${esc(depName(ESCH.dep))}${other.length?` · note: ${other.map(esc).join(', ')} also on another depot's list`:''}`;vEsc()};
+    $('eschAdd').disabled=true;ESCH.pend='';const er=await eschSend(ESCH.dep,$('eschNote').value.trim());ESCH.msg=er?`⚠ ${esc(er)}`:`✅ ${L.codes.length-before} added · ${L.codes.length} customer(s) sent to ${esc(depName(ESCH.dep))}${other.length?` · note: ${other.map(esc).join(', ')} also on another depot's list`:''}`;vEsc()};
+  $('eschUp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)eschFile(f,deps)};
+  $('eschCodes').oninput=e=>{ESCH.pend=e.target.value};
   if($('eschRe'))$('eschRe').onclick=async()=>{const er=await eschSend(ESCH.dep,$('eschNote').value.trim());ESCH.msg=er?`⚠ ${esc(er)}`:`✅ List re-sent to ${esc(depName(ESCH.dep))}`;vEsc()};
   P.querySelectorAll('[data-eschrm]').forEach(b=>b.onclick=async()=>{const L=RB.set.esc[ESCH.dep];L.codes=L.codes.filter(c=>c!==b.dataset.eschrm);L.at=new Date().toISOString();const er=await eschSend(ESCH.dep,'');ESCH.msg=er?`⚠ ${esc(er)}`:`✅ ${esc(b.dataset.eschrm)} removed - the depot gets the new list`;vEsc()});
   $('eschXl').onclick=async()=>{await hqXlsx();xls(`Exclusive_SA_collection_${today()}.xlsx`,[['Depot-wise',[['Depot','Customers','Paid','Collected','By SA','By MIO','SA + MIO','By ex-MIO','SA share %','Red-flag customers','List sent'],...D.map(x=>[depName(x.dep),x.n,x.paid,x.tot,x.sa,x.mio,x.joint,x.x,x.tot?Math.round(x.sa/x.tot*1000)/10:'',x.red,x.list.sentAt||''])]],
@@ -1114,6 +1116,21 @@ async function eschDemo(){const E=RB.set.esc||{};const R=[];const mios=['Md. Rak
   for(const [dep,L] of Object.entries(E))for(const c of L.codes){i++;for(let j=0;j<3;j++){const d=new Date(Date.now()-((i*5+j*11)%50+1)*864e5);const by=(i%4===1&&j===0)?'MIO':(i%6===2&&j===2)?'DIC, MIO':(i===5&&j===1)?'X. MIO':'DIC';
     R.push([c,iso(d),1500+((i*37+j*91)%40)*250,by,by==='DIC'?'':mios[i%4],depName(dep),'INV'+(7000+i*10+j),'Demo customer '+c,'Demo DA'])}}
   if(!R.length){toast('Set some customers first');return}ESCH.rows={file:'Demo collection report.xlsx',at:new Date().toISOString(),from:R.map(r=>r[1]).sort()[0],to:today(),n:R.length,rows:R};await rbKV('escColl',ESCH.rows);vEsc()}
+
+/* customer codes from a file: one Customer Code column; an optional Depot / Sales center column sends to several depots at once */
+async function eschFile(file,deps){try{await hqXlsx();const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});const A=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+    const N=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');let hi=A.slice(0,20).findIndex(r=>r.some(c=>/^(customercode|custcode|customerid|code)$/.test(N(c))));
+    let ci=0,di=-1,start=0;if(hi>=0){const H=A[hi].map(N);ci=H.findIndex(h=>/^(customercode|custcode|customerid|code)$/.test(h));di=H.findIndex(h=>/^(depot|depotname|salescenter|salescentername|distributioncenter)$/.test(h));start=hi+1}
+    const by=new Map(),bad=new Set();for(const r of A.slice(start)){const c=eschCode(r[ci]);if(!c||c.length<2||!/\d/.test(c))continue;let d=ESCH.dep;
+      if(di>=0&&String(r[di]).trim()){const k=dkey(r[di]);d=deps.find(x=>dkey(x)===k)||deps.find(x=>dkey(x).includes(k)||k.includes(dkey(x)))||'';if(!d){bad.add(String(r[di]).trim());continue}}
+      (by.get(d)||by.set(d,new Set()).get(d)).add(c)}
+    if(!by.size){toast(bad.size?'Depot names not found: '+[...bad].slice(0,3).join(', '):'No customer codes found in the file');return}
+    if(di<0){const S=new Set([...String(ESCH.pend||'').split(/[\s,;]+/).map(eschCode).filter(Boolean),...by.get(ESCH.dep)]);ESCH.pend=[...S].join('\n');
+      ESCH.msg=`📄 ${by.get(ESCH.dep).size} customer code(s) loaded from ${esc(file.name)} for <b>${esc(depName(ESCH.dep))}</b> - check them and press <b>Add &amp; send to depot</b>.`;vEsc();return}
+    const out=[];for(const [d,set] of by){const L=RB.set.esc[d]=RB.set.esc[d]||{codes:[]};const b0=L.codes.length;for(const c of set)if(!L.codes.includes(c))L.codes.push(c);L.at=new Date().toISOString();L.by=H.id||H.role;
+      const er=await eschSend(d,'');out.push(`${esc(depName(d))}: ${er?'⚠ '+esc(er):`+${L.codes.length-b0} (${L.codes.length} in all) sent`}`)}
+    ESCH.msg=`📄 ${esc(file.name)}<br>${out.join('<br>')}${bad.size?`<br>⚠ Depot names not found: ${[...bad].map(esc).join(', ')}`:''}`;vEsc()}
+  catch(e){toast('⚠ '+e.message)}}
 /*ESCEND*/
 const HQDEMO=new URLSearchParams(location.search).has('demo');
 if(HQDEMO){/* the depot demo keeps its storage under the demo: prefix */const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('demo:'+k)||'null');localStorage.setItem('demo:'+k,JSON.stringify(v))}catch(e){return null}};
