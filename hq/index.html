@@ -1029,6 +1029,7 @@ function rbSumPrint(){const h=$('pg').querySelector('.rbsum').innerHTML;const w=
     @page{size:A4 landscape;margin:10mm}</style></head><body><h1 style="font-size:18px;margin:0 0 10px">Risk benefit analysis - summary · ${dD(today())}</h1>${h}</body></html>`);
   w.document.close();setTimeout(()=>w.print(),400)}
 /*RBEND*//*ESCSTART*//* ===================== Exclusive SA collection (HQ): Admin / Super Admin set the customers per depot; 100% of their collection must be by the SA ===================== */
+const ESCH_DEPOTS=['Barishal Distribution Center','Bhairab Distribution Center','Bogura Distribution Center','Chattogram Distribution Center','Cumilla Distribution Center','Dhaka Distribution Center','Khulna Distribution Center','Kushtia Distribution Center','Kushtia Distribution Center (Sub)','Mymensingh Distribution Center','Rajshahi Distribution Center','Rangpur Distribution Center','Sylhet Distribution Center'];
 const ESCH={per:null,dep:'',focus:'',msg:'',rows:null};const ESCH_START='2027-01-01';const ESCH_TERR='Exclusive SA collection';
 const eschBy=s=>{const u=String(s||'').toUpperCase();const m=/MIO/.test(u),x=/X\.?\s*MIO|EX\W*MIO/.test(u),d=/\b(DIC|SA|DA|DELIVERY|DM)\b/.test(u);return m&&d?(x?'jointx':'joint'):m?(x?'miox':'mio'):'sa'};
 const eschCode=s=>String(s??'').replace(/[\s ]+/g,'').toUpperCase();
@@ -1138,7 +1139,7 @@ async function eschFile(file,deps){try{await hqXlsx();const wb=XLSX.read(await f
 
 /* every depot: from the national data, the head-office Drive folders, login tokens, online status and the lists already sent */
 async function eschDeps(){if(!ESCH.all){const m=new Map();const add=n=>{n=String(n||'').trim();if(!n)return;const k=dkey(n);if(!k)return;const o=m.get(k);if(!o||(/_/.test(o)&&!/_/.test(n))||(o.length<n.length&&/_/.test(o)===/_/.test(n)))m.set(k,n)};
-    depotUniverse().forEach(add);((H.D.use&&H.D.use.rows)||[]).forEach(r=>add(r.depot||r.Depot));((H.D.pres&&H.D.pres.rows)||[]).forEach(r=>add(r.depot));
+    ESCH_DEPOTS.forEach(add);depotUniverse().forEach(add);((H.D.use&&H.D.use.rows)||[]).forEach(r=>add(r.depot||r.Depot));((H.D.pres&&H.D.pres.rows)||[]).forEach(r=>add(r.depot));
     const isDep=n=>/distribution[\s_]*cent(er|re)|depot/i.test(String(n||''));
     try{const j=await api('depots');(j.depots||[]).filter(isDep).forEach(add)}catch(e){}
     try{const j=await api('tokens');(j.rows||[]).forEach(r=>add(r.Depot))}catch(e){}
