@@ -169,6 +169,7 @@ document.addEventListener('DOMContentLoaded',()=>{const b=document.createElement
 .dmgub{display:flex;gap:12px;align-items:flex-start;border-radius:14px;padding:12px 14px;border:1.5px dashed}.dmgub .dmgui{font-size:26px;line-height:1}
 .dmgub.ph{background:#eef7f6;border-color:#7cc4bd}.dmgub.doc{background:#f4f0ff;border-color:#b8a6ef}
 .dmgbp{background:#0f766e!important;color:#fff!important;border:0!important}.dmgbd{background:#6d28d9!important;color:#fff!important;border:0!important}
+.dmgform select,.dmgform .dmgseg button,.dmgt td,.dmgc{font-family:'Hind Siliguri',var(--appfont,system-ui),sans-serif}.dmgform select{font-size:14px;font-weight:500}.dmgseg.big button{font-family:'Hind Siliguri',sans-serif;font-size:15px;font-weight:600}
 </style><title>Depot Operations Dynamics (Demo)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>/* app font: chosen per PC in the hidden head-office menu (Ctrl+Shift+H) */
@@ -4564,7 +4565,7 @@ const dmgTP=l=>(l.tp!=null&&l.tp!==''?+l.tp:mcTP(l.code))||0;
 const dmgVal=l=>(+l.qty||0)*(l.tp!=null&&l.tp!==''?+l.tp:mcTP(l.code));
 async function dmgPhoto(file){const url=URL.createObjectURL(file);try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Not an image'));i.src=url});
     const k=Math.min(1,900/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.62)}finally{URL.revokeObjectURL(url)}}
-async function mcDmg(){const P=$('mcPage');if(!DMG.mon)DMG.mon=ymNow();const R=dmgRec();const L=R.lines;const desc=mcDescMap();const prods=new Map();
+async function mcDmg(){const P=$('mcPage');if(!document.getElementById('dmgFont')){const k=document.createElement('link');k.id='dmgFont';k.rel='stylesheet';k.href='https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap';document.head.appendChild(k)}if(!DMG.mon)DMG.mon=ymNow();const R=dmgRec();const L=R.lines;const desc=mcDescMap();const prods=new Map();
   (MC.stk&&MC.stk.rows||[]).forEach(r=>{if(!prods.has(r.code))prods.set(r.code,{name:r.name,pack:r.pack})});Object.keys(MC.data.set.master||{}).filter(k=>k!=='__names__').forEach(k=>{if(!prods.has(k))prods.set(k,{name:desc[k]||'',pack:''})});
   const T={n:L.length,qty:sum(L,l=>+l.qty||0),val:sum(L,dmgVal),ph:L.filter(l=>l.ph).length};const byC=k=>L.filter(l=>l.cat===k);const shared=R.status==='shared';
   const e=Object.assign({id:'',code:'',name:'',pack:'',batch:'',exp:'',qty:'',date:todayISO(),cat:DMG.cat||'',reason:'',rem:'',ph:'',other:'',docNote:''},DMG.edit?{}:(DMG.keep||{}),DMG.edit||{});
