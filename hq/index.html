@@ -1125,13 +1125,14 @@ async function eschDemo(){const E=RB.set.esc||{};const R=[];const mios=['Md. Rak
 async function eschFile(file,deps){try{await hqXlsx();const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});const A=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
     const N=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');let hi=A.slice(0,20).findIndex(r=>r.some(c=>/^(customercode|custcode|customerid|code)$/.test(N(c))));
     let ci=0,di=-1,start=0;if(hi>=0){const H=A[hi].map(N);ci=H.findIndex(h=>/^(customercode|custcode|customerid|code)$/.test(h));di=H.findIndex(h=>/^(depot|depotname|salescenter|salescentername|distributioncenter)$/.test(h));start=hi+1}
-    const by=new Map(),bad=new Set();for(const r of A.slice(start)){const c=eschCode(r[ci]);if(!c||c.length<2||!/\d/.test(c))continue;let d=ESCH.dep;
+    const by=new Map(),bad=new Set(),skip=[];let rowsN=0,dupN=0;const seenC=new Set();for(const r of A.slice(start)){const raw=String(r[ci]??'').trim();if(!raw)continue;rowsN++;const c=eschCode(raw);if(c.length<2||!/\d/.test(c)){skip.push(raw);continue}if(seenC.has(c)){dupN++;continue}seenC.add(c);let d=ESCH.dep;
       if(di>=0&&String(r[di]).trim()){const k=dkey(r[di]);d=deps.find(x=>dkey(x)===k)||deps.find(x=>dkey(x).includes(k)||k.includes(dkey(x)))||'';if(!d){bad.add(String(r[di]).trim());continue}}
       (by.get(d)||by.set(d,new Set()).get(d)).add(c)}
     if(!by.size){toast(bad.size?'Depot names not found: '+[...bad].slice(0,3).join(', '):'No customer codes found in the file');return}
+    ESCH.fileInfo=`📄 ${esc(file.name)}: <b>${rowsN}</b> row(s) with a code · <b>${seenC.size}</b> unique${dupN?` · ${dupN} repeated (counted once)`:''}${skip.length?` · ${skip.length} not a customer code (e.g. ${skip.slice(0,3).map(esc).join(', ')})`:''}`;
     if(di<0&&ESCH.dep==='__all'){await eschAll([...by.get('__all')],deps,'',file.name);return}
     if(di<0){const S=new Set([...String(ESCH.pend||'').split(/[\s,;]+/).map(eschCode).filter(Boolean),...by.get(ESCH.dep)]);ESCH.pend=[...S].join('\n');
-      ESCH.msg=`📄 ${by.get(ESCH.dep).size} customer code(s) loaded from ${esc(file.name)} for <b>${esc(depName(ESCH.dep))}</b> - check them and press <b>Add &amp; send to depot</b>.`;vEsc();return}
+      ESCH.msg=`${ESCH.fileInfo}<br>Loaded for <b>${esc(depName(ESCH.dep))}</b> - check them and press <b>Add &amp; send to depot</b>.`;vEsc();return}
     const out=[];for(const [d,set] of by){const L=RB.set.esc[d]=RB.set.esc[d]||{codes:[]};const b0=L.codes.length;for(const c of set)if(!L.codes.includes(c))L.codes.push(c);L.at=new Date().toISOString();L.by=H.id||H.role;
       const er=await eschSend(d,'');out.push(`${esc(depName(d))}: ${er?'⚠ '+esc(er):`+${L.codes.length-b0} (${L.codes.length} in all) sent`}`)}
     ESCH.msg=`📄 ${esc(file.name)}<br>${out.join('<br>')}${bad.size?`<br>⚠ Depot names not found: ${[...bad].map(esc).join(', ')}`:''}`;vEsc()}
@@ -1156,7 +1157,7 @@ async function eschAll(codes,deps,note,file){await rbLoad();const look=new Map()
   const out=[];for(const [d,cs] of [...by.entries()].sort((a,b)=>depName(a[0]).localeCompare(depName(b[0])))){const L=RB.set.esc[d]=RB.set.esc[d]||{codes:[]};const b0=L.codes.length;for(const c of cs)if(!L.codes.includes(c))L.codes.push(c);L.at=new Date().toISOString();L.by=H.id||H.role;
     const er=await eschSend(d,note);out.push(`<tr><td>${esc(depName(d))}</td><td style="text-align:right">${cs.length}</td><td>${er?'⚠ '+esc(er):'✅ sent'}</td></tr>`)}
   ESCH.pend=miss.join('\n');ESCH.all=null;
-  ESCH.msg=`${file?'📄 '+esc(file)+'<br>':''}<b>${codes.length-miss.length}</b> of ${codes.length} customer(s) sent to <b>${by.size}</b> depot(s):<table style="margin:6px 0;font-size:12.5px">${out.join('')}</table>${miss.length?`⚠ <b>${miss.length}</b> code(s) not found in the receivable - they stay in the box above. Choose their depot and send, or upload a newer receivable.`:''}`;vEsc()}
+  ESCH.msg=`${file?(ESCH.fileInfo||'📄 '+esc(file))+'<br>':''}<b>${codes.length-miss.length}</b> of ${codes.length} customer(s) sent to <b>${by.size}</b> depot(s):<table style="margin:6px 0;font-size:12.5px">${out.join('')}</table>${miss.length?`⚠ <b>${miss.length}</b> code(s) not found in the receivable - they stay in the box above. Choose their depot and send, or upload a newer receivable.`:''}`;vEsc()}
 /*ESCEND*/
 const HQDEMO=new URLSearchParams(location.search).has('demo');
 if(HQDEMO){/* the depot demo keeps its storage under the demo: prefix */const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('demo:'+k)||'null');localStorage.setItem('demo:'+k,JSON.stringify(v))}catch(e){return null}};
