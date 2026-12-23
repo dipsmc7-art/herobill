@@ -1063,8 +1063,8 @@ function eschCalc(){const E=RB.set.esc||{};const own=new Map();for(const [dep,L]
   const D=Object.keys(E).sort().map(dep=>{const L=C.filter(x=>x.dep===dep);return {dep,list:E[dep],n:L.length,tot:sum(L,x=>x.tot),sa:sum(L,x=>x.sa),mio:sum(L,x=>x.mio),joint:sum(L,x=>x.joint),x:sum(L,x=>x.x),red:L.filter(x=>x.flag>=2).length,paid:L.filter(x=>x.tot).length}});
   return {C,D}}
 async function vEsc(){if(!rbShow('esc'))return;await eschList(!ESCH.loaded);ESCH.loaded=true;if(!ESCH.rows)ESCH.rows=await rbKV('escColl');if(H.view!=='esc')return;const per=eschPer();const {C,D}=eschCalc();const deps=await eschDeps();if(H.view!=='esc')return;
-  if(!ESCH.dep||!deps.includes(ESCH.dep))ESCH.dep=deps[0]||'';const T={tot:sum(D,x=>x.tot),sa:sum(D,x=>x.sa),mio:sum(D,x=>x.mio),joint:sum(D,x=>x.joint),x:sum(D,x=>x.x),n:sum(D,x=>x.n),red:sum(D,x=>x.red)};
-  const cur=RB.set.esc[ESCH.dep]||{codes:[]};const up=ESCH.rows;
+  if(!ESCH.dep||(ESCH.dep!=='__all'&&!deps.includes(ESCH.dep)))ESCH.dep=deps[0]||'';const T={tot:sum(D,x=>x.tot),sa:sum(D,x=>x.sa),mio:sum(D,x=>x.mio),joint:sum(D,x=>x.joint),x:sum(D,x=>x.x),n:sum(D,x=>x.n),red:sum(D,x=>x.red)};
+  const cur=ESCH.dep==='__all'?{codes:[]}:(RB.set.esc[ESCH.dep]||{codes:[]});const up=ESCH.rows;
   const mioAgg=new Map();for(const x of C)for(const [k,v] of x.mios){const o=mioAgg.get(k)||{a:0,c:0,deps:new Set()};o.a+=v;o.c++;o.deps.add(x.dep);mioAgg.set(k,o)}
   const MA=[...mioAgg.entries()].sort((a,b)=>b[1].a-a[1].a);const FL=C.filter(x=>x.flag>=1&&(!ESCH.focus||x.dep===ESCH.focus)).sort((a,b)=>b.flag-a.flag||(b.mio+b.joint)-(a.mio+a.joint));
   $('pg').innerHTML=`<div class="card pcbar"><b>🛡 Exclusive SA collection</b><span class="muted">100% of these customers' collection must be by the SA · MIO collection is a red flag · counting ${today()>=ESCH_START?'since':'from'} 1 Jan 2027</span><span style="flex:1"></span>
@@ -1077,7 +1077,7 @@ async function vEsc(){if(!rbShow('esc'))return;await eschList(!ESCH.loaded);ESCH
       ${D.map(x=>`<tr class="eschrow ${ESCH.focus&&ESCH.focus!==x.dep?'dim':''} ${x.red?'pcbad':''}" data-eschd="${esc(x.dep)}"><td class="l"><b>${esc(depName(x.dep))}</b></td><td>${x.n}</td><td>${x.paid}</td><td>${fmt(x.tot)}</td><td>${fmt(x.sa)}</td><td>${x.mio?`<b style="color:var(--bad)">${fmt(x.mio)}</b>`:'-'}</td><td>${x.joint?`<b style="color:#b45309">${fmt(x.joint)}</b>`:'-'}</td><td><b>${eschPct(x.tot?x.sa/x.tot:null)}</b></td><td>${x.red||'-'}</td><td class="l muted" style="font-size:11.5px">${x.list.sentAt?esc(String(x.list.sentAt).slice(0,16).replace('T',' ')):'<span style="color:var(--bad)">not sent</span>'}</td></tr>`).join('')||'<tr><td colspan="10" class="muted" style="padding:18px">No customers set yet - add them on the right.</td></tr>'}</tbody>
       <tfoot><tr><td class="l">Total</td><td>${T.n}</td><td>${sum(D,x=>x.paid)}</td><td>${fmt(T.tot)}</td><td>${fmt(T.sa)}</td><td>${fmt(T.mio)}</td><td>${fmt(T.joint)}</td><td>${eschPct(T.tot?T.sa/T.tot:null)}</td><td>${T.red}</td><td></td></tr></tfoot></table></div></div>
       <div class="card eschset" data-acl="esc|send"><div class="h"><h2>Set customers for a depot</h2></div>
-        <label class="muted" style="font-size:12px">Depot</label><select id="eschDep">${deps.map(d=>`<option value="${esc(d)}" ${d===ESCH.dep?'selected':''}>${esc(depName(d))}${RB.set.esc[d]&&RB.set.esc[d].codes.length?` (${RB.set.esc[d].codes.length})`:''}</option>`).join('')}<option value="__new">➕ Another depot (type the name)…</option></select>
+        <label class="muted" style="font-size:12px">Depot</label><select id="eschDep"><option value="__all" ${ESCH.dep==='__all'?'selected':''}>🌐 All depots - each customer goes to its own depot</option>${deps.map(d=>`<option value="${esc(d)}" ${d===ESCH.dep?'selected':''}>${esc(depName(d))}${RB.set.esc[d]&&RB.set.esc[d].codes.length?` (${RB.set.esc[d].codes.length})`:''}</option>`).join('')}<option value="__new">➕ Another depot (type the name)…</option></select>
         <label class="muted" style="font-size:12px;margin-top:8px;display:block">Customer IDs - one per line, or separated by comma / space</label><textarea id="eschCodes" rows="4" placeholder="e.g. C20101&#10;C20106">${esc(ESCH.pend||'')}</textarea>
         <input id="eschNote" placeholder="Note to the depot (optional)">
         <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><label class="btn sm" title="Excel/CSV with a Customer Code column (optional Depot column to send to several depots at once)">⬆ Upload file<input type="file" id="eschUp" accept=".xlsx,.xls,.csv" hidden></label><button class="btn pri sm" id="eschAdd">➕ Add &amp; send to depot</button>${cur.codes.length?'<button class="btn sm" id="eschRe">↻ Re-send list</button><button class="btn sm" id="eschClr" style="color:var(--bad)">🗑 Remove all</button>':''}</div>
@@ -1092,6 +1092,7 @@ async function vEsc(){if(!rbShow('esc'))return;await eschList(!ESCH.loaded);ESCH
   P.querySelectorAll('[data-eschd]').forEach(r=>r.onclick=()=>{ESCH.focus=ESCH.focus===r.dataset.eschd?'':r.dataset.eschd;ESCH.dep=r.dataset.eschd;vEsc()});if($('eschUnf'))$('eschUnf').onclick=()=>{ESCH.focus='';vEsc()};
   $('eschDep').onchange=e=>{if(e.target.value==='__new'){const n=(prompt('Depot name exactly as in the depot app (e.g. Barishal Distribution Center):')||'').trim();if(n){ESCH.extra=[...(ESCH.extra||[]),n];ESCH.dep=n}ESCH.msg='';vEsc();return}ESCH.dep=e.target.value;ESCH.msg='';vEsc()};
   $('eschAdd').onclick=async()=>{const codes=$('eschCodes').value.split(/[\s,;]+/).map(eschCode).filter(c=>c.length>1);if(!codes.length){toast('Type at least one Customer ID');return}
+    if(ESCH.dep==='__all'){$('eschAdd').disabled=true;await eschAll([...new Set(codes)],deps,$('eschNote').value.trim());return}
     const E=RB.set.esc;const other=codes.filter(c=>Object.entries(E).some(([d,L])=>d!==ESCH.dep&&L.codes.includes(c)));
     const L=E[ESCH.dep]=E[ESCH.dep]||{codes:[]};const before=L.codes.length;for(const c of codes)if(!L.codes.includes(c))L.codes.push(c);L.at=new Date().toISOString();L.by=H.id||H.role;
     $('eschAdd').disabled=true;ESCH.pend='';const er=await eschSend(ESCH.dep,$('eschNote').value.trim());ESCH.msg=er?`⚠ ${esc(er)}`:`✅ ${L.codes.length-before} added · ${L.codes.length} customer(s) sent to ${esc(depName(ESCH.dep))}${other.length?` · note: ${other.map(esc).join(', ')} also on another depot's list`:''}`;vEsc()};
@@ -1127,6 +1128,7 @@ async function eschFile(file,deps){try{await hqXlsx();const wb=XLSX.read(await f
       if(di>=0&&String(r[di]).trim()){const k=dkey(r[di]);d=deps.find(x=>dkey(x)===k)||deps.find(x=>dkey(x).includes(k)||k.includes(dkey(x)))||'';if(!d){bad.add(String(r[di]).trim());continue}}
       (by.get(d)||by.set(d,new Set()).get(d)).add(c)}
     if(!by.size){toast(bad.size?'Depot names not found: '+[...bad].slice(0,3).join(', '):'No customer codes found in the file');return}
+    if(di<0&&ESCH.dep==='__all'){await eschAll([...by.get('__all')],deps,'',file.name);return}
     if(di<0){const S=new Set([...String(ESCH.pend||'').split(/[\s,;]+/).map(eschCode).filter(Boolean),...by.get(ESCH.dep)]);ESCH.pend=[...S].join('\n');
       ESCH.msg=`📄 ${by.get(ESCH.dep).size} customer code(s) loaded from ${esc(file.name)} for <b>${esc(depName(ESCH.dep))}</b> - check them and press <b>Add &amp; send to depot</b>.`;vEsc();return}
     const out=[];for(const [d,set] of by){const L=RB.set.esc[d]=RB.set.esc[d]||{codes:[]};const b0=L.codes.length;for(const c of set)if(!L.codes.includes(c))L.codes.push(c);L.at=new Date().toISOString();L.by=H.id||H.role;
@@ -1140,9 +1142,20 @@ async function eschDeps(){if(!ESCH.all){const m=new Map();const add=n=>{n=String
     const isDep=n=>/distribution[\s_]*cent(er|re)|depot/i.test(String(n||''));
     try{const j=await api('depots');(j.depots||[]).filter(isDep).forEach(add)}catch(e){}
     try{const j=await api('tokens');(j.rows||[]).forEach(r=>add(r.Depot))}catch(e){}
-    ESCH.all=[...m.values()]}
+    ESCH.all=[...m.values()].filter(n=>!/^(admin|superadmin|super|hq|head ?office|owner|test|demo)$/i.test(String(n).trim()))}
   const m=new Map(ESCH.all.map(d=>[dkey(d),d]));Object.keys(RB.set.esc||{}).forEach(d=>{if(!m.has(dkey(d)))m.set(dkey(d),d)});(ESCH.extra||[]).forEach(d=>{if(!m.has(dkey(d)))m.set(dkey(d),d)});
   return [...m.values()].sort((a,b)=>depName(a).localeCompare(depName(b)))}
+
+/* national list: find each customer's depot from the latest receivable (Risk benefit → Data) or the collection report uploaded here */
+async function eschAll(codes,deps,note,file){await rbLoad();const look=new Map();const addL=(c,d)=>{c=eschCode(c);d=String(d||'').trim();if(c&&d&&!look.has(c))look.set(c,d)};
+  ((RB.recv&&RB.recv.rows)||[]).forEach(r=>addL(r.code,r.dep));((ESCH.rows&&ESCH.rows.rows)||[]).forEach(r=>addL(r[0],r[5]));
+  if(!look.size){ESCH.pend=codes.join('\n');ESCH.msg='⚠ To send to all depots I need each customer\'s depot. Upload the latest <b>receivable</b> in Risk benefit → Data (or the Collection report here), then press Add &amp; send again. Or choose one depot.';vEsc();return}
+  const dn=d=>{const k=dkey(d);return deps.find(x=>dkey(x)===k)||deps.find(x=>dkey(x).includes(k)||k.includes(dkey(x)))||d};
+  const by=new Map(),miss=[];for(const c of codes){const d=look.get(c);if(!d){miss.push(c);continue}const n=dn(d);(by.get(n)||by.set(n,[]).get(n)).push(c)}
+  const out=[];for(const [d,cs] of [...by.entries()].sort((a,b)=>depName(a[0]).localeCompare(depName(b[0])))){const L=RB.set.esc[d]=RB.set.esc[d]||{codes:[]};const b0=L.codes.length;for(const c of cs)if(!L.codes.includes(c))L.codes.push(c);L.at=new Date().toISOString();L.by=H.id||H.role;
+    const er=await eschSend(d,note);out.push(`<tr><td>${esc(depName(d))}</td><td style="text-align:right">${cs.length}</td><td>${er?'⚠ '+esc(er):'✅ sent'}</td></tr>`)}
+  ESCH.pend=miss.join('\n');ESCH.all=null;
+  ESCH.msg=`${file?'📄 '+esc(file)+'<br>':''}<b>${codes.length-miss.length}</b> of ${codes.length} customer(s) sent to <b>${by.size}</b> depot(s):<table style="margin:6px 0;font-size:12.5px">${out.join('')}</table>${miss.length?`⚠ <b>${miss.length}</b> code(s) not found in the receivable - they stay in the box above. Choose their depot and send, or upload a newer receivable.`:''}`;vEsc()}
 /*ESCEND*/
 const HQDEMO=new URLSearchParams(location.search).has('demo');
 if(HQDEMO){/* the depot demo keeps its storage under the demo: prefix */const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('demo:'+k)||'null');localStorage.setItem('demo:'+k,JSON.stringify(v))}catch(e){return null}};
