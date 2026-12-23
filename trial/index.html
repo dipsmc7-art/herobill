@@ -2859,14 +2859,14 @@ function tcRows(){return Object.values(TC.data.list).filter(c=>!c.removed).map(t
 
 /* ---------- shell ---------- */
 async function tcOpen(page){TC.page=page||TC.page||'summary';$('dmHome').hidden=true;if($('miWrap'))$('miWrap').hidden=true;$('rwWrap').hidden=true;$('ctWrap').hidden=true;$('tcWrap').hidden=false;document.body.classList.add('dmon');
-  document.title='Target Customer Monitoring · Depot Operations Dynamics';$('tcWrap').innerHTML='<div class="hint" style="padding:60px;text-align:center">Loading…</div>';await tcSync();tcRender()}
+  document.title='Target Customer Monitoring · Depot Operations Dynamics';$('tcWrap').innerHTML='<div class="hint" style="padding:60px;text-align:center">Loading…</div>';await tcSync();try{await escLoad()}catch(e){}tcRender()}
 function tcRender(){const W=$('tcWrap');const n=tcRows().length;
   W.innerHTML=`<div class="ctbar tcbar"><button id="tcHome">⌂ <span>Depot Operations Dynamics</span></button><b>👁️ Target Customer Monitoring · ${esc(S.cfg.depot||'')}</b><span></span></div>
-    <div class="cttabs">${[['summary','📊 Summary & insight'],['details',`📋 Details${n?` <em>${n}</em>`:''}`],['add','➕ Add customers']].map(([k,l])=>`<button data-tcp="${k}" class="${TC.page===k?'on':''}">${l}</button>`).join('')}</div>
+    <div class="cttabs">${[['summary','📊 Summary & insight'],['details',`📋 Details${n?` <em>${n}</em>`:''}`],['add','➕ Add customers'],['esc',`🛡 Exclusive SA collection${ESC.data&&Object.keys(ESC.data.list).length?` <em>${Object.keys(ESC.data.list).length}</em>`:''}`]].map(([k,l])=>`<button data-tcp="${k}" class="${TC.page===k?'on':''}">${l}</button>`).join('')}</div>
     <div class="ctpage" id="tcPage"></div>`;
   $('tcHome').onclick=()=>{$('tcWrap').hidden=true;dmShow()};
   W.querySelectorAll('[data-tcp]').forEach(b=>b.onclick=()=>{TC.page=b.dataset.tcp;tcRender()});
-  ({summary:tcSummary,details:tcDetails,add:tcAddPage})[TC.page]()}
+  ({summary:tcSummary,details:tcDetails,add:tcAddPage,esc:escPage})[TC.page]()}
 const tcPill=k=>`<span class="ctach ${TC_CAT[k][1]==='n'?'':TC_CAT[k][1]}" ${TC_CAT[k][1]==='n'?'style="background:#eef0f2;color:#5b6270"':''}>${TC_CAT[k][0]}</span>`;
 const tcPct=p=>`${Math.round(p*100)}%`;
 const tcBar=(p,c)=>`<span class="ctpb" style="min-width:70px"><i class="${c?({cleared:'g',ontrack:'g',slow:'m',critical:'b'}[c]||'g'):p>=.8?'g':p>=.4?'m':'b'}" style="width:${Math.min(100,p*100).toFixed(0)}%"></i></span>`;
@@ -3205,7 +3205,7 @@ function lgAnimBind(){AN_PREV.forEach(s=>s());AN_PREV=[];
 
 /* ---------- What's new (smart): only updates this PC hasn't seen, one feature per step, "Show me" takes you there.
    For every release add a NEW entry at the TOP of DM_WN. Item: [icon, title, text, action, flag]; action = cs|plan|mi|inv|rw|ct|tc|''; flag 'mi' = only when MI is on. ---------- */
-const DM_WN=[{v:'2026-12-14',d:'14 Dec 2026',items:[['🚌','Add fare line at the bottom too','Market visits - Visit report: + Add fare line is now also in the bottom bar beside Print visit report, so a long fare chart does not need scrolling up. It takes you straight to the new line; if no route is chosen yet it points you to the route box.','mc']]},{v:'2026-12-13',d:'13 Dec 2026',items:[['🧾','Actual dues in chemist','Market visits - Main targeted customers has a new column: Actual dues in chemist. Write the dues the chemist confirms; the difference from the system dues shows under it, in the Excel, the printed visit report and the report KPIs, and goes to head office with the bill.','mc']]},{v:'2026-12-06',d:'6 Dec 2026',items:[['🧭','Collection target follows the Route master','The SA of each route and the MIO of each territory in Set target are now exactly as in Route Wise - Route master. If a name is wrong, correct it once in the Route master and Collection target follows.','ct'],['📌','Target customers from head office','Head office can send you a customer list to verify in the market. You get a pop-up and the list appears in Market investigation marked From head office. Visit, fill the actual dues and share the report back - partial submission is allowed.','ct']]},{v:'2026-12-03b',d:'3 Dec 2026',items:[['0️⃣','Territory at 0 needs a reason','When setting the collection target, a territory with dues that is left at 0 (or typed 0 while another territory of the same route has a target) now asks why. Choose a reason and write the details - the target cannot be saved without both. Head office sees the reason.','ct']]},{v:'2026-12-02c',d:'2 Dec 2026',items:[['🔍','Market investigation: submit part of the report','When the target customer list is long you can now submit the lines you have filled. The rest are flagged 🚩 pending; head office sees them as pending. Fill them later and submit again - the report at head office is replaced with the complete one.','ct']]},{v:'2026-11-24b',d:'24 Nov 2026',items:[
+const DM_WN=[{v:'2026-12-23',d:'23 Dec 2026',items:[['🛡','Exclusive SA collection','Target Customer Monitoring has a new tab: Exclusive SA collection. Head office chooses these customers - the depot cannot add or remove them. 100% of their collection must be by the SA; any MIO collection is a red flag. Upload the invoice-wise Collection report (with the Collection By column) to see who collected. Counting starts on 1 January 2027.','esc']]},{v:'2026-12-14',d:'14 Dec 2026',items:[['🚌','Add fare line at the bottom too','Market visits - Visit report: + Add fare line is now also in the bottom bar beside Print visit report, so a long fare chart does not need scrolling up. It takes you straight to the new line; if no route is chosen yet it points you to the route box.','mc']]},{v:'2026-12-13',d:'13 Dec 2026',items:[['🧾','Actual dues in chemist','Market visits - Main targeted customers has a new column: Actual dues in chemist. Write the dues the chemist confirms; the difference from the system dues shows under it, in the Excel, the printed visit report and the report KPIs, and goes to head office with the bill.','mc']]},{v:'2026-12-06',d:'6 Dec 2026',items:[['🧭','Collection target follows the Route master','The SA of each route and the MIO of each territory in Set target are now exactly as in Route Wise - Route master. If a name is wrong, correct it once in the Route master and Collection target follows.','ct'],['📌','Target customers from head office','Head office can send you a customer list to verify in the market. You get a pop-up and the list appears in Market investigation marked From head office. Visit, fill the actual dues and share the report back - partial submission is allowed.','ct']]},{v:'2026-12-03b',d:'3 Dec 2026',items:[['0️⃣','Territory at 0 needs a reason','When setting the collection target, a territory with dues that is left at 0 (or typed 0 while another territory of the same route has a target) now asks why. Choose a reason and write the details - the target cannot be saved without both. Head office sees the reason.','ct']]},{v:'2026-12-02c',d:'2 Dec 2026',items:[['🔍','Market investigation: submit part of the report','When the target customer list is long you can now submit the lines you have filled. The rest are flagged 🚩 pending; head office sees them as pending. Fill them later and submit again - the report at head office is replaced with the complete one.','ct']]},{v:'2026-11-24b',d:'24 Nov 2026',items:[
   ['🔍','Market Investigation is live','Send overdue invoices for field checking, print the sheets, then record actual receivable, difference, collection and findings line by line. Submit and share the report with head office.','mi','mi']]},
   {v:'2026-11-24',d:'24 Nov 2026',items:[
   ['📈','Collection status on Home','Yesterday and today by SA and MIO, compared with the same day last month, and your progress against the monthly target and time gone.','cs'],
@@ -3218,7 +3218,7 @@ const DM_WN=[{v:'2026-12-14',d:'14 Dec 2026',items:[['🚌','Add fare line at th
 const wnGet=()=>{try{return localStorage.getItem('dm_wn')||''}catch(e){return ''}},wnSet=v=>{try{localStorage.setItem('dm_wn',v)}catch(e){}};
 function wnPending(){const seen=wnGet();return DM_WN.filter(w=>!seen||w.v>seen).flatMap(w=>w.items.filter(x=>x[4]!=='mi'||miOn()).map(x=>({ic:x[0],t:x[1],d:x[2],a:x[3],v:w.v,dt:w.d})))}
 function wnGo(a){closeModal();const pulse=el=>{if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('wnpulse');setTimeout(()=>el.classList.remove('wnpulse'),3200)};
-  if(a==='cs')pulse($('dmCS'));else if(a==='plan'){pulse($('dmCS'));setTimeout(()=>csTargetDlg(),700)}else if(a==='mi'&&$('dmMI'))$('dmMI').click();else if(a==='inv')pulse($('dmINV'));else if(a==='rw')pulse($('dmRW'));else if(a==='ct')pulse($('dmCT'));else if(a==='tc')pulse($('dmTC'))}
+  if(a==='cs')pulse($('dmCS'));else if(a==='plan'){pulse($('dmCS'));setTimeout(()=>csTargetDlg(),700)}else if(a==='mi'&&$('dmMI'))$('dmMI').click();else if(a==='inv')pulse($('dmINV'));else if(a==='rw')pulse($('dmRW'));else if(a==='ct')pulse($('dmCT'));else if(a==='tc')pulse($('dmTC'));else if(a==='esc')tcOpen('esc')}
 function dmWhatsNew(force){const L=force?DM_WN[0].items.filter(x=>x[4]!=='mi'||miOn()).map(x=>({ic:x[0],t:x[1],d:x[2],a:x[3],dt:DM_WN[0].d})):wnPending();if(!L.length)return;
   if(!force&&!wnGet()&&!(S.cfg&&S.cfg.depot)){wnSet(DM_WN[0].v);return}           // brand-new PC: nothing is "new" to them
   if($('ov').classList.contains('show')){setTimeout(()=>dmWhatsNew(force),4000);return}
@@ -5043,6 +5043,186 @@ function countUp(){document.querySelectorAll('#dmHome .dmst>div:first-child>b:no
 let tm=null;const mo=new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>{if(document.getElementById('dmHome').hidden)return;countUp();if(!document.querySelector('#dmHome .aurch'))draw()},400)});
 addEventListener('load',()=>{const h=document.getElementById('dmHome');if(h)mo.observe(h,{childList:true,subtree:true});setTimeout(draw,2500)});
 window.aurDraw=draw})();
+</script><style id="esccss">.escban{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(120deg,#0f5d6e,#13788a);color:#fff;border-radius:16px;padding:14px 18px;margin-bottom:14px;box-shadow:0 8px 24px #0f5d6e33}
+.escban b{font-size:16px;display:block;margin-bottom:2px}.escban span{opacity:.92;font-size:13px}.escban span b{display:inline;font-size:13px}
+.escchip{background:#ffffff22;border:1px solid #ffffff55;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;white-space:nowrap}.escchip.on{background:#fff;color:#0f5d6e}
+.escctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;margin-bottom:12px}
+.escup{display:flex;align-items:center;gap:12px;flex:1;min-width:280px;border:1.5px dashed #b9c9cf;border-radius:12px;padding:8px 12px;cursor:pointer;background:#f7fbfc}.escup.over,.escup:hover{border-color:#0f5d6e;background:#eef7f6}.escup .big{font-size:22px}
+.escseg{display:inline-flex;border:1px solid var(--line2,#dde3e8);border-radius:10px;overflow:hidden}.escseg button{border:0;background:#fff;padding:7px 12px;font:inherit;font-size:12.5px;cursor:pointer;color:#44505c}.escseg button+button{border-left:1px solid var(--line2,#dde3e8)}.escseg button.on{background:#0f5d6e;color:#fff;font-weight:600}
+.kpis.escK{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:1100px){.kpis.escK{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.kpi.escbadk{border-left:4px solid #d92d20}.kpi.escbadk .v{color:#b42318}
+.escred{color:#b42318}.escamb{color:#b45309}tr.escrow td{background:#fff6f5}tr.escpre td{color:#7b8490}
+.escok,.escwarn,.escbad{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;white-space:nowrap}.escok{background:#dcfce7;color:#166534}.escwarn{background:#fef3c7;color:#92400e}.escbad{background:#fee4e2;color:#b42318}.escbad.x{background:#7a1010;color:#fff}
+.ctbn.escgood{border-left-color:#16a34a;background:#f0fdf4}
+.esctbl th{cursor:pointer;white-space:nowrap}
+.escny{text-align:center}.escny .fw{font-size:54px;line-height:1;margin:2px 0 4px;animation:escpop 1.2s ease-in-out infinite alternate}.escny h3{margin:0 0 8px;color:#0f5d6e;font-size:20px}.escny ul{text-align:left;margin:10px auto;max-width:440px;padding-left:20px;line-height:1.6}
+@keyframes escpop{from{transform:scale(.92) rotate(-6deg)}to{transform:scale(1.08) rotate(6deg)}}
+</style><script id="esc">/* ===== EXCLUSIVE SA COLLECTION: customers set by head office; 100% of their collection must be by the SA, any MIO collection is a red flag ===== */
+const ESC_START='2027-01-01';
+const ESC={per:null,q:'',sort:{k:'flag',d:-1},open:false,data:null};
+const escDemo=()=>typeof DEMO_TOKEN!=='undefined';
+const escN=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+async function escLoad(){const d=(await getKV('esc'))||{};d.list=d.list||{};d.coll=d.coll||{};d.push=d.push||null;ESC.data=d;return d}
+const escSave=()=>setKV('esc',ESC.data);
+const escStarted=()=>todayISO()>=ESC_START;
+/* who collected: SA (DIC/DA), MIO, both, or an ex-MIO */
+function escBy(s){const u=String(s||'').toUpperCase();const m=/MIO/.test(u),x=/X\.?\s*MIO|EX\W*MIO/.test(u),d=/\b(DIC|SA|DA|DELIVERY|DM)\b/.test(u);
+  if(m&&d)return x?'jointx':'joint';if(m)return x?'miox':'mio';return 'sa'}
+const ESC_BY={sa:['By SA','#0f766e'],mio:['By MIO','#b42318'],miox:['By ex-MIO','#7a1010'],joint:['SA + MIO','#b45309'],jointx:['SA + ex-MIO','#b45309']};
+const escIsM=b=>b!=='sa';
+function escPer(){if(!ESC.per)ESC.per=escStarted()?'off':'all';return ESC.per}
+const escInPer=d=>{const p=escPer();return p==='all'||(p==='off'?d>=ESC_START:d<ESC_START)};
+
+/* head office pushes the full list for this depot; the newest push wins */
+async function escApply(c,meta){await escLoad();const d=ESC.data;const at=c.created||meta&&meta.created||new Date().toISOString();
+  if(d.push&&d.push.at&&String(d.push.at)>String(at))return null;
+  const codes=[...new Set((c.codes||(c.lines||[]).map(l=>l.code)).map(tcCode).filter(Boolean))];
+  const X=await tcLookup().catch(()=>({by:new Map(),custs:new Map(),t2:{},L:null}));const before=new Set(Object.keys(d.list));const add=[],rm=[];
+  for(const k of codes)if(!d.list[k]){const o=X.by.get(k);const inv=tcInvMap(o&&o.rows);const amt=Object.values(inv).reduce((s,v)=>s+v,0);
+    d.list[k]={code:k,since:todayISO(),info:tcInfo(k,X),snap:{amt,n:Object.keys(inv).length,repAt:X.L?X.L.rep.uploadedAt:0}};add.push(k)}
+  for(const k of before)if(!codes.includes(k)){delete d.list[k];rm.push(k)}
+  d.push={id:c.id,at,by:(meta&&meta.by)||c.by||'Head office',note:c.note||'',n:codes.length};await escSave();return {add,rm,n:codes.length,note:c.note||''}}
+function escPopup(r){if($('ov').classList.contains('show')||document.body.classList.contains('dfon')){setTimeout(()=>escPopup(r),6000);return}modal('🛡 Exclusive SA collection - list updated by head office',`<p style="margin:0 0 10px">Head office ${r.add.length?`added <b>${r.add.length}</b> customer(s)`:''}${r.add.length&&r.rm.length?' and ':''}${r.rm.length?`removed <b>${r.rm.length}</b>`:''}${!r.add.length&&!r.rm.length?'re-sent the list':''}. The list now has <b>${r.n}</b> customer(s).</p>
+    <div style="border:1px solid #f3c4c4;background:#fff5f5;border-radius:12px;padding:10px 12px"><b>100% of the collection from these customers must be by the SA.</b><br>Any collection by an MIO is a red flag for head office.</div>${r.note?`<p style="margin:10px 0 0;color:#7c4a03">💬 ${esc(r.note)}</p>`:''}`,
+    [{l:'Later'},{l:'Open the list →',cls:'primary',fn:()=>{tcOpen('esc');return true}}])}
+
+/* refresh each customer's facts from the latest receivable */
+async function escSync(){const d=await escLoad();const ks=Object.keys(d.list);if(!ks.length)return d;const X=await tcLookup().catch(()=>null);if(!X||!X.L)return d;
+  for(const k of ks){const c=d.list[k];const o=X.by.get(k);const inv=tcInvMap(o&&o.rows);c.cur={rem:Object.values(inv).reduce((s,v)=>s+v,0),n:Object.keys(inv).length,repAt:X.L.rep.uploadedAt};const f=tcInfo(k,X);for(const x of Object.keys(f))if(f[x])c.info[x]=f[x]}
+  await escSave();return d}
+
+/* ---------- collection report (invoice-wise, with "Collection By") ---------- */
+async function escUpload(file){try{const wb=XLSX.read(await file.arrayBuffer(),{type:'array',raw:true});const A=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+    const hi=A.slice(0,40).findIndex(r=>r.some(c=>/customer\s*code/i.test(c))&&r.some(c=>/collect(ion|ed)\s*by/i.test(c)));
+    if(hi<0)throw new Error('This is not the invoice-wise Collection report - it needs the "Customer Code" and "Collection By" columns');
+    const H=A[hi].map(escN);const col=(...n)=>{for(const x of n){const i=H.findIndex(h=>h===x);if(i>=0)return i}for(const x of n){const i=H.findIndex(h=>h.startsWith(x));if(i>=0)return i}return -1};
+    const ix={code:col('customercode','custcode'),name:col('customername'),inv:col('invoicenumber','invoiceno','deliveryinvoice','invoice'),pay:col('paymentnumber','paymentno','mrno','moneyreceipt'),
+      date:col('lastpaymentdate','paymentdate','collectiondate','paymentdates','date'),amt:col('amounttotal','totalamount','collectionamount','collectedamount','paidamount','amount','total'),
+      by:col('collectionby','collectedby'),mio:col('mioname','mioempname','mio'),da:col('daname','dicname','dic','da'),dep:col('salescentername','salescenter','distributioncenter','depot'),pt:col('paymenttype')};
+    if(ix.code<0||ix.by<0||ix.amt<0||ix.date<0)throw new Error('Missing Customer Code, Collection By, amount or payment date column');
+    await escLoad();const d=ESC.data;const dep=rwNorm(S.cfg.depot||'');let n=0,other=0,dmin='9999',dmax='0000';
+    for(const r of A.slice(hi+1)){const code=tcCode(r[ix.code]);if(!code)continue;
+      if(ix.dep>=0&&dep&&r[ix.dep]&&rwNorm(r[ix.dep])!==dep&&!rwNorm(r[ix.dep]).includes(dep)&&!dep.includes(rwNorm(r[ix.dep]))){other++;continue}
+      const dt=ctDate(r[ix.date]);const amt=+String(r[ix.amt]).replace(/[^\d.\-]/g,'')||0;if(!/^\d{4}-\d\d-\d\d$/.test(dt||'')||!amt)continue;
+      const inv=ix.inv>=0?String(r[ix.inv]).trim():'',pay=ix.pay>=0?String(r[ix.pay]).trim():'';
+      const k=[code,inv,pay,dt,Math.round(amt)].join('|');
+      d.coll[k]={code,name:ix.name>=0?String(r[ix.name]).trim():'',inv,pay,d:dt,amt,raw:String(r[ix.by]).trim(),by:escBy(r[ix.by]),mio:ix.mio>=0?String(r[ix.mio]).trim():'',da:ix.da>=0?String(r[ix.da]).trim():'',pt:ix.pt>=0?String(r[ix.pt]).trim():''};
+      n++;if(dt<dmin)dmin=dt;if(dt>dmax)dmax=dt}
+    if(!n)throw new Error(other?'No rows for '+(S.cfg.depot||'this depot')+' in this file':'No collection rows found');
+    /* keep about 13 months */const cut=iso(new Date(Date.now()-400*864e5));for(const [k,v] of Object.entries(d.coll))if(v.d<cut)delete d.coll[k];
+    d.up={name:file.name,at:Date.now(),n,from:dmin,to:dmax};await escSave();toast(`✅ ${n} collection line(s) · ${fmtDate(dmin)} - ${fmtDate(dmax)}`);escPage()}
+  catch(e){toast('⚠ '+e.message,5000)}}
+
+/* ---------- numbers ---------- */
+function escRows(){const d=ESC.data;const L=Object.values(d.list);const by=new Map(L.map(c=>[c.code,{...c,ln:[],sa:0,mio:0,joint:0,x:0,tot:0,lastM:null,mios:new Set()}]));
+  for(const l of Object.values(d.coll)){const o=by.get(l.code);if(!o||!escInPer(l.d))continue;o.ln.push(l);o.tot+=l.amt;
+    if(l.by==='sa')o.sa+=l.amt;else if(l.by.startsWith('joint'))o.joint+=l.amt;else o.mio+=l.amt;if(l.by.endsWith('x'))o.x+=l.amt;
+    if(escIsM(l.by)){if(l.mio)o.mios.add(l.mio);if(!o.lastM||l.d>o.lastM.d)o.lastM=l}}
+  return [...by.values()].map(o=>({...o,rem:o.cur?o.cur.rem:o.snap.amt,pct:o.tot?o.sa/o.tot:null,flag:o.x?3:o.mio?2:o.joint?1:0}))}
+const escPct=p=>p==null?'-':Math.round(p*100)+'%';
+const escFlag=f=>[`<span class="escok">✅ SA only</span>`,`<span class="escwarn">⚠ Joint</span>`,`<span class="escbad">🚩 MIO</span>`,`<span class="escbad x">🚩 Ex-MIO</span>`][f];
+
+/* ---------- page ---------- */
+async function escPage(){const P=$('tcPage');if(!P)return;await escLoad();if(!P.isConnected)return;const d=ESC.data;const N=Object.keys(d.list).length;
+  const head=`<div class="escban"><div><b>🛡 Exclusive SA collection</b><span>Customers set by head office. <b>100% of their collection must be by the SA</b> - any collection by an MIO is a red flag.</span></div>
+    <div class="escchip ${escStarted()?'on':''}">${escStarted()?'Counting since 1 Jan 2027':'Counting starts 1 Jan 2027'}</div></div>`;
+  if(!N){P.innerHTML=head+`<div class="card empty"><div class="big">🛡</div><h3>No customers from head office yet</h3><div class="hint">Head office (Admin / Super Admin) chooses these customers and sends them here by Customer Code. They appear automatically - the depot cannot add or remove them.</div>
+      ${escDemo()?'<div style="margin-top:14px"><button class="btn primary" id="escDemoGo">🧪 Use demo sample</button></div>':''}</div>`;
+    if($('escDemoGo'))$('escDemoGo').onclick=escDemoSeed;return}
+  await escSync();if(!P.isConnected)return;
+  const R=escRows();const per=escPer();const T={tot:sum(R,x=>x.tot),sa:sum(R,x=>x.sa),mio:sum(R,x=>x.mio),joint:sum(R,x=>x.joint),x:sum(R,x=>x.x),rem:sum(R,x=>x.rem)};
+  const red=R.filter(x=>x.flag>=2),jt=R.filter(x=>x.flag===1);const up=d.up;
+  P.innerHTML=head+`<div class="card escctl"><div class="escup" id="escDrop"><span class="big">⬆</span><div><b>Collection report</b> <span class="hint">(invoice-wise, with the <b>Collection By</b> column)</span><br>
+      <span class="hint">${up?`Last: ${esc(up.name)} · ${fmtStamp(up.at)} · ${fmtDate(up.from)} - ${fmtDate(up.to)}`:'Not uploaded yet - drop the file here or click'}</span></div><input type="file" id="escF" accept=".xlsx,.xls,.csv" hidden></div>
+      <div class="escseg">${[['off','From 1 Jan 2027'],['pre','Before 1 Jan 2027'],['all','All data']].map(([k,l])=>`<button data-escp="${k}" class="${per===k?'on':''}">${l}</button>`).join('')}</div>
+      <button class="btn ghost sm" id="escXl">⬇ Excel</button>${escDemo()&&!up?'<button class="btn ghost sm" id="escDemoC">🧪 Demo collection</button>':''}</div>
+    ${!escStarted()?`<div class="ctv g" style="margin-bottom:12px">The official count starts on <b>1 January 2027</b>. Until then the figures below are for reference, so you can fix MIO collection before it counts.</div>`:per!=='off'?`<div class="ctv b" style="margin-bottom:12px">Showing ${per==='pre'?'data before 1 Jan 2027 (reference only)':'all data, including before 1 Jan 2027'}. The official count is <b>From 1 Jan 2027</b>.</div>`:''}
+    ${d.push?`<div class="hint" style="margin:0 2px 10px">List from head office · ${N} customer(s) · updated ${esc(String(d.push.at).slice(0,16).replace('T',' '))}${d.push.note?` · 💬 ${esc(d.push.note)}`:''}</div>`:''}
+    <div class="kpis escK">
+      <div class="card kpi"><div class="l">Customers</div><div class="v">${N}</div><div class="s">${tk(T.rem)} outstanding now</div></div>
+      <div class="card kpi k2"><div class="l">Collected</div><div class="v">${tk(T.tot)}</div><div class="s">${R.filter(x=>x.tot).length} customer(s) paid</div></div>
+      <div class="card kpi k3"><div class="l">By SA</div><div class="v">${tk(T.sa)}</div><div class="s">${escPct(T.tot?T.sa/T.tot:null)} of collection</div></div>
+      <div class="card kpi escbadk"><div class="l">🚩 By MIO</div><div class="v">${tk(T.mio)}</div><div class="s">${red.length} customer(s)${T.x?` · ex-MIO ${tk(T.x)}`:''}</div></div>
+      <div class="card kpi k4"><div class="l">SA + MIO together</div><div class="v">${tk(T.joint)}</div><div class="s">${jt.length} customer(s)</div></div>
+      <div class="card kpi ${T.tot&&T.sa>=T.tot?'k3':'escbadk'}"><div class="l">SA share</div><div class="v">${escPct(T.tot?T.sa/T.tot:null)}</div><div class="s">target 100%</div></div></div>
+    <div class="hgrid"><div class="card ic"><div class="ich"><h3>Insight &amp; what to do</h3></div>${escInsights(R,T)}</div>
+      <div class="card ic"><div class="ich"><h3>By month</h3><span class="hint">all data</span></div><div class="tw">${escMonths()}</div></div></div>
+    <div class="card ic" style="margin-top:14px"><div class="ich"><h3>Summary by customer</h3><span class="hint">red flags first · click a row for the lines</span><span style="flex:1"></span><div class="tcq" style="max-width:260px"><span>🔍</span><input id="escQ" placeholder="Search code, name, SA, MIO…" value="${esc(ESC.q)}"></div></div><div class="tw" id="escTbl">${escTable(R)}</div></div>
+    <div class="hgrid" style="margin-top:14px"><div class="card ic"><div class="ich"><h3>🚩 Who collected instead of the SA</h3><span class="hint">by MIO</span></div><div class="tw">${escByMio(R)}</div></div>
+      <div class="card ic"><div class="ich"><h3>By route / SA</h3></div><div class="tw">${escByRoute(R)}</div></div></div>`;
+  const f=$('escF'),dz=$('escDrop');dz.onclick=()=>f.click();f.onchange=e=>{const x=e.target.files[0];e.target.value='';if(x)escUpload(x)};
+  dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');const x=e.dataTransfer.files[0];if(x)escUpload(x)};
+  P.querySelectorAll('[data-escp]').forEach(b=>b.onclick=()=>{ESC.per=b.dataset.escp;escPage()});
+  $('escXl').onclick=()=>escExcel(R);if($('escDemoC'))$('escDemoC').onclick=escDemoColl;
+  let tq;$('escQ').oninput=e=>{ESC.q=e.target.value;clearTimeout(tq);tq=setTimeout(()=>{$('escTbl').innerHTML=escTable(escRows());escWire()},200)};escWire()}
+function escWire(){const P=$('tcPage');P.querySelectorAll('[data-escs]').forEach(th=>th.onclick=()=>{const k=th.dataset.escs;ESC.sort=ESC.sort.k===k?{k,d:-ESC.sort.d}:{k,d:['code','name','route'].includes(k)?1:-1};$('escTbl').innerHTML=escTable(escRows());escWire()});
+  P.querySelectorAll('[data-escr]').forEach(tr=>tr.onclick=()=>escLines(tr.dataset.escr))}
+function escTable(R){const q=tcCode(ESC.q).toLowerCase();let L=R.filter(x=>!q||tcCode([x.code,x.info.name,x.info.route,x.info.sa,x.info.mio,[...x.mios].join(' ')].join(' ')).toLowerCase().includes(q));
+  const {k,d}=ESC.sort;const v=(x)=>({code:x.code,name:x.info.name,route:x.info.route,flag:x.flag*1e12+x.mio+x.joint,pct:x.pct==null?2:x.pct,lastM:x.lastM?x.lastM.d:''})[k]??x[k];
+  L.sort((a,b)=>{const va=v(a),vb=v(b);return (typeof va==='number'&&typeof vb==='number'?va-vb:natCmp(String(va||''),String(vb||'')))*d});
+  const C=[['code','Code'],['name','Customer'],['route','Route · SA · MIO'],['rem','Outstanding now'],['tot','Collected'],['sa','By SA'],['mio','By MIO'],['joint','SA + MIO'],['pct','SA share'],['lastM','Last MIO collection'],['flag','Flag']];
+  return `<table class="tbl esctbl"><thead><tr>${C.map(([k2,l])=>`<th data-escs="${k2}" class="${['rem','tot','sa','mio','joint','pct'].includes(k2)?'num':''}">${l}${ESC.sort.k===k2?(ESC.sort.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>
+    ${L.map(x=>`<tr class="tcclick ${x.flag>=2?'escrow':''}" data-escr="${esc(x.code)}"><td class="mono">${esc(x.code)}</td><td><b>${esc(x.info.name||'-')}</b><small class="tcsub">${esc([x.info.type,x.info.market].filter(Boolean).join(' · '))}</small></td>
+      <td>${esc(x.info.route||'-')}<small class="tcsub">SA: ${esc(x.info.sa||'-')}</small><small class="tcsub">MIO: ${esc(x.info.mio||'-')}</small></td>
+      <td class="num">${tk(x.rem)}</td><td class="num">${x.tot?tk(x.tot):'-'}</td><td class="num">${x.sa?tk(x.sa):'-'}</td><td class="num">${x.mio?`<b class="escred">${tk(x.mio)}</b>`:'-'}</td><td class="num">${x.joint?`<b class="escamb">${tk(x.joint)}</b>`:'-'}</td>
+      <td class="num">${escPct(x.pct)}</td><td>${x.lastM?`${fmtDate(x.lastM.d)}<small class="tcsub">${esc(x.lastM.mio||ESC_BY[x.lastM.by][0])}</small>`:'<span class="muted">-</span>'}</td><td>${x.tot?escFlag(x.flag):'<span class="muted">no collection</span>'}</td></tr>`).join('')||'<tr><td colspan="11" class="hint" style="text-align:center;padding:20px">No customers match.</td></tr>'}</tbody>
+    <tfoot><tr><td colspan="3"><b>Total · ${L.length}</b></td><td class="num">${tk(sum(L,x=>x.rem))}</td><td class="num">${tk(sum(L,x=>x.tot))}</td><td class="num">${tk(sum(L,x=>x.sa))}</td><td class="num">${tk(sum(L,x=>x.mio))}</td><td class="num">${tk(sum(L,x=>x.joint))}</td><td class="num">${escPct(sum(L,x=>x.tot)?sum(L,x=>x.sa)/sum(L,x=>x.tot):null)}</td><td colspan="2"></td></tr></tfoot></table>`}
+function escLines(code){const x=escRows().find(r=>r.code===code);if(!x)return;const L=x.ln.slice().sort((a,b)=>a.d<b.d?1:-1);
+  modal(`${x.info.name||code} · ${code}`,`<p class="hint" style="margin:0 0 8px">${esc([x.info.route,'SA: '+(x.info.sa||'-'),'MIO: '+(x.info.mio||'-')].join(' · '))} · ${L.length} collection line(s) in the period shown</p>
+    <div class="tw" style="max-height:55vh;overflow:auto"><table class="tbl"><thead><tr><th>Date</th><th>Invoice</th><th class="num">Amount</th><th>Collection by</th><th>MIO</th><th>DA</th></tr></thead><tbody>
+    ${L.map(l=>`<tr class="${escIsM(l.by)?'escrow':''}"><td>${fmtDate(l.d)}</td><td class="mono">${esc(l.inv||'-')}</td><td class="num">${tk(l.amt)}</td><td>${escIsM(l.by)?`<b class="${l.by.startsWith('joint')?'escamb':'escred'}">${esc(l.raw||ESC_BY[l.by][0])}</b>`:esc(l.raw||'SA')}</td><td>${esc(l.mio||'-')}</td><td>${esc(l.da||'-')}</td></tr>`).join('')||'<tr><td colspan="6" class="hint">No collection in this period.</td></tr>'}</tbody></table></div>`,[{l:'Close'}])}
+function escMonths(){const m=new Map();for(const l of Object.values(ESC.data.coll)){if(!ESC.data.list[l.code])continue;const k=l.d.slice(0,7);const o=m.get(k)||{sa:0,mio:0,joint:0};if(l.by==='sa')o.sa+=l.amt;else if(l.by.startsWith('joint'))o.joint+=l.amt;else o.mio+=l.amt;m.set(k,o)}
+  const L=[...m.entries()].sort((a,b)=>a[0]<b[0]?1:-1).slice(0,8);if(!L.length)return '<div class="hint" style="padding:14px">Upload the collection report to see the months.</div>';
+  return `<table class="tbl"><thead><tr><th>Month</th><th class="num">By SA</th><th class="num">By MIO</th><th class="num">SA + MIO</th><th class="num">SA share</th></tr></thead><tbody>${L.map(([k,o])=>{const t=o.sa+o.mio+o.joint;return `<tr class="${k<ESC_START.slice(0,7)?'escpre':''}"><td>${new Date(k+'-01T12:00:00').toLocaleDateString('en-GB',{month:'short',year:'numeric'})}${k<ESC_START.slice(0,7)?' <small class="muted">ref.</small>':''}</td><td class="num">${tk(o.sa)}</td><td class="num">${o.mio?`<b class="escred">${tk(o.mio)}</b>`:'-'}</td><td class="num">${o.joint?`<b class="escamb">${tk(o.joint)}</b>`:'-'}</td><td class="num"><b>${escPct(t?o.sa/t:null)}</b></td></tr>`}).join('')}</tbody></table>`}
+function escByMio(R){const m=new Map();for(const x of R)for(const l of x.ln){if(!escIsM(l.by))continue;const k=l.mio||'(MIO not named)';const o=m.get(k)||{c:new Set(),n:0,a:0,last:'',x:false};o.c.add(x.code);o.n++;o.a+=l.amt;if(l.d>o.last)o.last=l.d;if(l.by.endsWith('x'))o.x=true;m.set(k,o)}
+  const L=[...m.entries()].sort((a,b)=>b[1].a-a[1].a);if(!L.length)return '<div class="hint" style="padding:14px">✅ No MIO collection in this period.</div>';
+  return `<table class="tbl"><thead><tr><th>MIO</th><th class="num">Customers</th><th class="num">Lines</th><th class="num">Amount</th><th>Last</th></tr></thead><tbody>${L.map(([k,o])=>`<tr><td><b>${esc(k)}</b>${o.x?' <span class="escbad x">ex-MIO</span>':''}</td><td class="num">${o.c.size}</td><td class="num">${o.n}</td><td class="num"><b class="escred">${tk(o.a)}</b></td><td>${fmtDate(o.last)}</td></tr>`).join('')}</tbody></table>`}
+function escByRoute(R){const m=new Map();for(const x of R){const k=x.info.route||'-';const o=m.get(k)||{sa:x.info.sa||'',n:0,tot:0,s:0,mio:0,red:0};o.n++;o.tot+=x.tot;o.s+=x.sa;o.mio+=x.mio+x.joint;if(x.flag>=2)o.red++;m.set(k,o)}
+  const L=[...m.entries()].sort((a,b)=>b[1].mio-a[1].mio||b[1].tot-a[1].tot);
+  return `<table class="tbl"><thead><tr><th>Route</th><th>SA</th><th class="num">Cust.</th><th class="num">Collected</th><th class="num">Not by SA</th><th class="num">SA share</th><th class="num">🚩</th></tr></thead><tbody>${L.map(([k,o])=>`<tr><td><b>${esc(k)}</b></td><td>${esc(o.sa||'-')}</td><td class="num">${o.n}</td><td class="num">${tk(o.tot)}</td><td class="num">${o.mio?`<b class="escred">${tk(o.mio)}</b>`:'-'}</td><td class="num">${escPct(o.tot?o.s/o.tot:null)}</td><td class="num">${o.red||'-'}</td></tr>`).join('')}</tbody></table>`}
+function escInsights(R,T){const out=[];const nm=x=>`<b>${esc(x.info.name||x.code)}</b> <span class="muted">(${esc(x.code)})</span>`;
+  if(!ESC.data.up)return '<div class="hint" style="padding:14px">Upload the invoice-wise <b>Collection report</b> (with the Collection By column) to see who collected from these customers.</div>';
+  const xm=R.filter(x=>x.x).sort((a,b)=>b.x-a.x);
+  if(xm.length)out.push(['bad',`🚨 An ex-MIO collected from ${xm.length} customer(s) · ${tk(sum(xm,x=>x.x))}`,`${xm.slice(0,3).map(x=>`${nm(x)} ${tk(x.x)}`).join(', ')}.`,'Check today that this money reached the depot. Tell the customer in writing to pay only the SA.']);
+  const red=R.filter(x=>x.mio>0).sort((a,b)=>b.mio-a.mio);
+  if(red.length)out.push(['bad',`🚩 ${red.length} customer(s) paid an MIO · ${tk(T.mio)} (${escPct(T.tot?T.mio/T.tot:0)} of collection)`,`Biggest: ${red.slice(0,3).map(x=>`${nm(x)} ${tk(x.mio)}${x.mios.size?' to '+esc([...x.mios].join(', ')):''}`).join('; ')}.`,'Call the SA and the MIO the same day: why did the SA not collect? From now the SA collects every payment from these customers.']);
+  const jt=R.filter(x=>x.joint>0).sort((a,b)=>b.joint-a.joint);
+  if(jt.length)out.push(['warn',`${jt.length} customer(s) paid the SA and an MIO together · ${tk(T.joint)}`,`${jt.slice(0,3).map(x=>`${nm(x)} ${tk(x.joint)}`).join(', ')}.`,'Joint collection also breaks the rule - the SA must collect alone.']);
+  const none=R.filter(x=>!x.tot&&x.rem>0).sort((a,b)=>b.rem-a.rem);
+  if(none.length)out.push(['info',`${none.length} customer(s) with dues have paid nothing in this period`,`${tk(sum(none,x=>x.rem))} outstanding, e.g. ${none.slice(0,3).map(x=>`${nm(x)} ${tk(x.rem)}`).join(', ')}.`,'Put them on the SA\'s daily collection target so the SA collects before anyone else does.']);
+  const ok=R.filter(x=>x.tot&&x.flag===0);
+  if(!red.length&&!jt.length&&T.tot)out.unshift(['good',`✅ 100% collected by the SA`,`${tk(T.tot)} from ${ok.length} customer(s), no MIO collection.`,'Keep it this way - head office watches this list.']);
+  if(escPer()!=='pre'&&!escStarted())out.push(['info','Counting starts 1 Jan 2027','Until then this is a dry run.','Fix every red flag now so the depot starts the year at 100%.']);
+  if(!out.length)return '<div class="hint" style="padding:14px">No collection from these customers in this period yet.</div>';
+  return out.map(([c,t,d2,s2])=>`<div class="ctbn ${c==='good'?'info escgood':c}"><div class="ctbt"><b>${t}</b></div><div class="ctbd">${d2}</div><div class="ctbs">💡 ${s2}</div></div>`).join('')}
+function escExcel(R){const w=XLSX.utils.book_new();const per={off:'From 1 Jan 2027',pre:'Before 1 Jan 2027',all:'All data'}[escPer()];
+  const h=['Customer Code','Customer Name','Route','SA','MIO (receivable)','Outstanding now','Collected','By SA','By MIO','SA + MIO together','By ex-MIO','SA share %','Last MIO collection','Collected by (MIO)','Flag'];
+  const ws=XLSX.utils.aoa_to_sheet([[`Exclusive SA collection · ${S.cfg.depot||''} · ${per}`],h,...R.map(x=>[x.code,x.info.name,x.info.route,x.info.sa,x.info.mio,Math.round(x.rem),Math.round(x.tot),Math.round(x.sa),Math.round(x.mio),Math.round(x.joint),Math.round(x.x),x.pct==null?'':Math.round(x.pct*1000)/10,x.lastM?x.lastM.d:'',[...x.mios].join(', '),x.tot?['SA only','Joint','MIO','Ex-MIO'][x.flag]:'No collection'])]);
+  ws['!cols']=h.map((_,i)=>({wch:[12,28,16,18,18,12,12,12,12,12,10,9,12,22,12][i]}));XLSX.utils.book_append_sheet(w,ws,'Summary');
+  const lines=R.flatMap(x=>x.ln.map(l=>[l.d,x.code,x.info.name,l.inv,l.pay,Math.round(l.amt),l.raw,l.mio,l.da,escIsM(l.by)?'RED FLAG':''])).sort((a,b)=>a[0]<b[0]?1:-1);
+  const ws2=XLSX.utils.aoa_to_sheet([['Date','Customer Code','Customer','Invoice','Payment no.','Amount','Collection by','MIO','DA','Flag'],...lines]);XLSX.utils.book_append_sheet(w,ws2,'Collection lines');
+  XLSX.writeFile(w,`Exclusive_SA_Collection_${(S.cfg.depot||'Depot').replace(/\W+/g,'_')}_${todayISO()}.xlsx`)}
+
+/* ---------- demo only ---------- */
+async function escDemoSeed(){const X=await tcLookup().catch(()=>null);let codes=X&&X.L?[...X.by.keys()].slice(0,12):[];if(!codes.length)codes=Array.from({length:10},(_,i)=>'C'+(20101+i*3));
+  const r=await escApply({id:'ESC-DEMO-'+Date.now(),kind:'esc',codes,note:'Demo list from head office',created:new Date().toISOString()},{by:'Head office (demo)'});toast(`🧪 ${r.n} demo customer(s) added`);escPage()}
+async function escDemoColl(){await escLoad();const d=ESC.data;const ks=Object.keys(d.list);const mios=['Md. Rakib Hasan','Sumon Ahmed','Kamrul Islam'];let n=0;
+  ks.forEach((k,i)=>{for(let j=0;j<4;j++){const day=new Date(Date.UTC(2026,10+Math.floor(j/2),3+((i*7+j*9)%26)));let dd=j>=2&&escStarted()?iso(new Date(Date.now()-((i+j)%9)*864e5)):day.toISOString().slice(0,10);if(dd>todayISO())dd=iso(new Date(Date.now()-((i*3+j)%12+1)*864e5));
+    const by=(i%5===1&&j%2===0)?'MIO':(i%7===3&&j===3)?'DIC, MIO':(i===8&&j===1)?'X. MIO':'DIC';const amt=1500+((i*37+j*91)%40)*250;
+    d.coll[[k,'INV'+(5000+i*10+j),'',dd,amt].join('|')]={code:k,inv:'INV'+(5000+i*10+j),pay:'',d:dd,amt,raw:by,by:escBy(by),mio:by==='DIC'?'':mios[i%3],da:'Demo DA '+(i%4+1),pt:'NCOD'};n++}});
+  d.up={name:'Demo collection report.xlsx',at:Date.now(),n,from:'2026-11-01',to:todayISO()};await escSave();toast('🧪 Demo collection loaded');escPage()}
+
+/* ---------- Happy New Year: from 1 Jan 2027 this is one of the major tasks ---------- */
+async function escNY(force){try{const t=todayISO();if(!force&&(t<ESC_START||t>'2027-01-15'))return;
+    if(!force){if(document.body.classList.contains('dfon')||$('ov').classList.contains('show')||$('dmHome').hidden)return;const seen=(await getKV('escNY'))||'';if(seen===t)return;await setKV('escNY',t)}
+    await escLoad();const n=Object.keys(ESC.data.list).length;
+    modal('🎉 Happy New Year 2027!',`<div class="escny"><div class="fw">🎆</div><h3>Happy New Year from head office!</h3>
+      <p>From <b>1 January 2027</b>, <b>Exclusive SA Collection</b> is one of the <b>major tasks</b> of every depot.</p>
+      <ul><li>Head office has chosen ${n?`<b>${n}</b> `:''}customer(s) for your depot.</li><li><b>100% of their collection must be by the SA.</b></li><li>Any collection by an MIO is a <b>red flag</b> and goes to head office.</li><li>Upload the invoice-wise <b>Collection report</b> regularly to keep the list up to date.</li></ul>
+      <p class="hint" style="margin:8px 0 0">Find it in Target Customer Monitoring → 🛡 Exclusive SA collection.</p></div>`,
+      [{l:'Later'},{l:'Open Exclusive SA collection →',cls:'primary',fn:()=>{tcOpen('esc');return true}}])}catch(e){}}
+{const _s=dmShow;dmShow=function(){const r=_s.apply(this,arguments);setTimeout(()=>escNY(false),4000);return r}}
+setTimeout(()=>escNY(false),6000);setInterval(()=>escNY(false),60000);
 </script><script id="hqinbox">/* ===== Target customers sent by head office (Risk benefit analysis) → this depot's market investigation list ===== */
 const HQI={at:0,busy:false};
 const hqiKey=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/distributioncent(er|re)$/,'').replace(/depot$/,'');
@@ -5052,12 +5232,13 @@ async function hqiCheck(force){if(HQI.busy||(!force&&Date.now()-HQI.at<(typeof d
     if(demo)L=(dodLS('dodHQAssign')||[]).filter(x=>hqiKey(x.depot)===hqiKey(S.cfg.depot||'Model'));
     else{if(typeof gdReady!=='function'||!gdReady()||!S.cfg||!S.cfg.depot)return;try{L=(await gdApi('mi_inbox')).rows||[]}catch(e){return}}
     if(!L.length)return;await miLoad();const seen=new Set((await getKV('hqiSeen'))||[]);const add=[];
-    for(const x of L){const c=x.case;if(!c||!c.id||seen.has(c.id))continue;seen.add(c.id);
+    let escR=null;for(const x of L){const c=x.case;if(!c||!c.id||seen.has(c.id))continue;seen.add(c.id);
+      if(c.kind==='esc'){try{const r=await escApply(c,x);if(r)escR=r}catch(e){}continue}
       if(!MI.data.cases.some(k=>k.id===c.id)){c.status='sent';c.fromHQ=true;c.created=c.created||x.created;MI.data.cases.unshift(c);add.push({...c,by:x.by})}}
     await setKV('hqiSeen',[...seen].slice(-300));if(add.length)await miSave();
     const ids=L.map(x=>x.id);
     if(demo){const A=dodLS('dodHQAssign')||[];A.forEach(x=>{if(ids.includes(x.id)&&!x.ack)x.ack=new Date().toISOString()});dodLS('dodHQAssign',A)}else gdApi('mi_ack',{ids}).catch(()=>{});
-    if(add.length)hqiPopup(add)}
+    if(add.length)hqiPopup(add);else if(escR)escPopup(escR)}
   finally{HQI.busy=false}}
 function hqiPopup(add){const n=sum(add,c=>new Set(c.lines.map(l=>l.code)).size),amt=sum(add,c=>sum(c.lines,l=>l.sys));
   modal('📌 Head office sent customers to investigate',`<p style="margin:0 0 10px">Head office checked the dues and needs these verified in the market:</p>
