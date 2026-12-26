@@ -2346,6 +2346,17 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ov').classList.c
 const EYE='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const pwField=(id,label,ph)=>`<div class="field"><label>${label}</label><div class="pwwrap"><input type="password" id="${id}" placeholder="${ph||''}" autocomplete="off"><button type="button" class="eye" data-eye="${id}" tabindex="-1">${EYE}</button></div></div>`;
 function bindEyes(){document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=$(b.dataset.eye);i.type=i.type==='password'?'text':'password'})}
+const HQR_PUB='BHHfbEAdlH9FZGH7TH6j30iR0GRZorg6uWzobv7wlczQcmkSJUVmBxl45a0kwv6Ij0X7LIHHvlRw6UAOShhpu9I';
+async function hqRstVerify(code){code=String(code||'').replace(/\s+/g,'');const m=code.match(/^R1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/);if(!m)throw new Error('This is not a valid HQ reset code. Copy the whole code from head office.');
+  const b=x=>Uint8Array.from(atob(x.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((x.length+3)%4)),c=>c.charCodeAt(0));
+  if(!(crypto&&crypto.subtle))throw new Error('This browser cannot check the code. Open the app in Chrome or Edge.');
+  const key=await crypto.subtle.importKey('raw',b(HQR_PUB),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+  const ok=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,b(m[2]),new TextEncoder().encode(m[1]));if(!ok)throw new Error('This reset code is not valid. Ask head office for a new one.');
+  let o;try{o=JSON.parse(new TextDecoder().decode(b(m[1])))}catch(x){throw new Error('This reset code is damaged. Copy it again.')}
+  if(o.e<Date.now())throw new Error('This reset code has expired. Ask head office for a new one.');
+  const nd=x=>String(x||'').toLowerCase().replace(/distribution center|distribution centre|depot|[^a-z]/g,'');const mine=[gateDepot(),S.cfg&&S.cfg.depot].filter(Boolean);
+  if(o.d!=='*'&&mine.length&&!mine.some(x=>nd(x)===nd(o.d)))throw new Error('This code is for '+o.d+', not this depot.');
+  if(((await getKV('hqrUsed'))||[]).includes(o.n))throw new Error('This reset code was already used. Ask head office for a new one.');return o}
 async function showLogin(mode){lgAnimStart();
   const auth=await getKV('auth');mode=mode||(auth?'login':'setup');if(gateNeeded())mode='token';const m=$('lgMain');
   if(mode==='token')m.innerHTML=gateHtml();
@@ -2362,11 +2373,18 @@ async function showLogin(mode){lgAnimStart();
     <div class="lgrow"><button type="button" class="tiny" id="aForgot">Forgot password?</button><button class="btn primary" type="submit">Log in →</button></div>`;
   if(mode==='reset')m.innerHTML=`<h3>Reset password</h3><p class="lead">Enter the master password to set a new manager password.</p>
     ${pwField('aM','Master password')}${pwField('aP','New password','min 4 characters')}${pwField('aP2','Confirm new password')}
+    <div class="lgerr" id="lgErr"></div><div class="lgrow"><button type="button" class="tiny" id="aBack">← Back to login</button><button class="btn primary" type="submit">Reset &amp; log in</button></div><p class="hint" style="margin-top:12px;text-align:center"><button type="button" class="tiny" id="aHqr">Forgot the master password too? Use an HQ reset code</button></p>`;
+  if(mode==='hqreset')m.innerHTML=`<h3>Reset with HQ code</h3><p class="lead">Ask head office for a one-time reset code for <b>${esc(gateDepot()||S.cfg.depot||'this depot')}</b>, paste it here and set a new password and master password. Your data stays.</p>
+    <label class="hint" style="display:block;margin-bottom:4px">HQ reset code</label><textarea id="aRc" rows="3" spellcheck="false" autocomplete="off" style="width:100%;font:12px/1.4 ui-monospace,Consolas,monospace;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;resize:vertical;margin-bottom:10px" placeholder="R1.xxxxx.xxxxx"></textarea>
+    ${pwField('aP','New password','min 4 characters')}${pwField('aP2','Confirm new password')}${pwField('aM','New master password','min 6 characters')}${pwField('aM2','Confirm new master password')}
     <div class="lgerr" id="lgErr"></div><div class="lgrow"><button type="button" class="tiny" id="aBack">← Back to login</button><button class="btn primary" type="submit">Reset &amp; log in</button></div>`;
   bindEyes();S.lgMode=mode;
-  if($('aForgot'))$('aForgot').onclick=()=>showLogin('reset');if($('aBack'))$('aBack').onclick=()=>showLogin('login');
+  if($('aForgot'))$('aForgot').onclick=()=>showLogin('reset');if($('aBack'))$('aBack').onclick=()=>showLogin('login');if($('aHqr'))$('aHqr').onclick=()=>showLogin('hqreset');
   document.body.classList.add('locked');$('login').hidden=false;setTimeout(()=>{const f=m.querySelector('input');if(f)f.focus()},50)}
 $('lgForm').onsubmit=async e=>{e.preventDefault();const err=t=>{$('lgErr').textContent=t};if(S.lgMode==='token')return gateSubmit(err);const auth=await getKV('auth');
+  if(S.lgMode==='hqreset'){const p=$('aP').value,mp=$('aM').value;let r;try{r=await hqRstVerify($('aRc').value)}catch(x){return err(x.message)}
+    if(p.length<4)return err('Password must be at least 4 characters');if(p!==$('aP2').value)return err('Passwords do not match');if(mp.length<6)return err('Master password must be at least 6 characters');if(mp!==$('aM2').value)return err('Master passwords do not match');if(mp===p)return err('Master password must be different');
+    const salt=uid('s');await setKV('auth',{salt,pw:sha256(salt+p),master:sha256(salt+'M'+mp)});const used=(await getKV('hqrUsed'))||[];used.push(r.n);await setKV('hqrUsed',used.slice(-50));await setKV('session',{until:Date.now()+30*864e5});toast('Password and master password reset');return enter()}
   if(S.lgMode==='setup'){const p=$('aP').value,p2=$('aP2').value,mp=$('aM').value;if(p.length<4)return err('Password must be at least 4 characters');if(p!==p2)return err('Passwords do not match');if(mp.length<6)return err('Master password must be at least 6 characters');if(mp===p)return err('Master password must be different');
     const salt=uid('s');await setKV('auth',{salt,pw:sha256(salt+p),master:sha256(salt+'M'+mp)});S.cfg.depot=clean($('aD').value);await setKV('cfg',S.cfg);await setKV('session',{until:Date.now()+30*864e5});return enter()}
   if(S.lgMode==='login'){if(sha256(auth.salt+$('aP').value)!==auth.pw)return err('Wrong password');await setKV('session',$('aR').checked?{until:Date.now()+30*864e5}:{until:0,tab:true});try{sessionStorage.setItem('hbm','1')}catch(x){}return enter()}
