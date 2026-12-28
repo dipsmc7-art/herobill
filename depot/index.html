@@ -5335,6 +5335,26 @@ function hqiPopup(add){const n=sum(add,c=>new Set(c.lines.map(l=>l.code)).size),
       ${new Set(c.lines.map(l=>l.code)).size} customer(s) · ${c.lines.length} invoice(s) · ${tk(sum(c.lines,l=>l.sys))}${c.note?`<div style="margin-top:6px;color:#7c4a03">💬 ${esc(c.note)}</div>`:''}</div>`).join('')}
     <p class="hint" style="margin:6px 0 0">They are in <b>Market investigation → Share investigation report</b>. Visit, fill the actual dues and share the report back (${n} customer(s), ${tk(amt)} in all).</p>`,
     [{l:'Later'},{l:'Open the list →',cls:'primary',fn:()=>{try{miOpen('report')}catch(e){}return true}}])}
+/* ===== head-office kill switch (service stop) ===== */
+let DOD_DEAD=false;
+function dodDeadScreen(){if(DOD_DEAD)return;DOD_DEAD=true;try{localStorage.setItem('dod_kill','1')}catch(e){}
+  try{document.title='This site can\u2019t be reached'}catch(e){}
+  const h='<div style="max-width:600px;margin:0;padding:52px 18px;font:15px/1.65 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#202124"><svg width="68" height="68" viewBox="0 0 24 24" fill="none" stroke="#9aa0a6" stroke-width="1.4"><circle cx="12" cy="12" r="10"/><line x1="4.9" y1="4.9" x2="19.1" y2="19.1"/></svg><h1 style="font-size:1.55rem;font-weight:400;margin:26px 0 10px">This site can\u2019t be reached</h1><p style="color:#5f6368">The connection was reset.</p><p style="color:#5f6368;font-size:.78rem;letter-spacing:.3px;margin-top:30px">ERR_CONNECTION_RESET</p></div>';
+  try{document.body.className='';document.body.removeAttribute('style');document.body.innerHTML=h}catch(e){try{document.documentElement.innerHTML='<head></head><body>'+h+'</body>'}catch(_){}}
+  try{window.stop&&window.stop()}catch(e){}
+}
+async function dodKillPoll(){
+  if(typeof DEMO_TOKEN!=='undefined')return;
+  if(typeof gdReady!=='function'||!gdReady())return;
+  let j;try{j=await gdApi('kill_get')}catch(e){return}
+  if(!j||j.error)return;                       /* unknown action / not reachable -> fail open */
+  if(j.kill){dodDeadScreen()}
+  else{let was='';try{was=localStorage.getItem('dod_kill')}catch(e){}try{localStorage.setItem('dod_kill','0')}catch(e){}if(was==='1'&&DOD_DEAD){try{location.reload()}catch(e){}}}
+}
+try{if(typeof DEMO_TOKEN==='undefined'&&localStorage.getItem('dod_kill')==='1')dodDeadScreen()}catch(e){}
+setTimeout(dodKillPoll,1500);setInterval(dodKillPoll,3*60*1000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')dodKillPoll()});
+window.addEventListener('online',dodKillPoll);
 setTimeout(()=>hqiCheck(true),9000);setInterval(()=>hqiCheck(false),20000);
 </script></body>
 </html>
